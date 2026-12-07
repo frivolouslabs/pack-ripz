@@ -121,6 +121,12 @@
       button.run { font: 500 15px Inter, sans-serif; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--lead); color: var(--bg); cursor: pointer; }
       button.run:disabled { opacity: 0.6; cursor: progress; }
       button.run:focus-visible, .repo:focus-visible { outline: 2px solid var(--lead); outline-offset: 2px; }
+      .sim-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 28px; }
+      .slider { flex: 0 1 420px; }
+      .slider label { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--muted); }
+      .slider output { color: var(--ink); font-weight: 600; }
+      .slider input { width: 100%; margin: 10px 0 4px; accent-color: var(--lead); }
+      .stops { display: flex; justify-content: space-between; padding: 0 2px; font-size: 13px; color: var(--muted); }
       .progress { height: 2px; margin: 16px 0 4px; background: var(--track); }
       .progress i { display: block; width: 0; height: 100%; background: var(--lead); }
 
@@ -229,8 +235,15 @@ hold = 1 − EV   (negative means players win)</pre>
 
       <section aria-labelledby="sim-title">
         <h2 id="sim-title">Try it yourself</h2>
-        <p class="sub">The button runs the game's own pull code a million times for each shape, right here in your browser, and puts the result next to the formula's answer. Each run comes out a little different because the big hits are rare.</p>
-        <button type="button" class="run" id="simulate">Simulate 1,000,000 rips per shape</button>
+        <p class="sub">Pick how many rips to simulate for each shape. The button runs the game's own pull code that many times, right here in your browser, and puts the result next to the formula's answer. At 10 or 100 rips the results jump around a lot. By a million they land close to the formula.</p>
+        <div class="sim-controls">
+          <div class="slider">
+            <label for="rips">Rips per shape <output id="rips-out" class="num">1,000,000</output></label>
+            <input type="range" id="rips" min="1" max="6" step="1" value="6" />
+            <div class="stops num" aria-hidden="true"><span>10</span><span>100</span><span>1K</span><span>10K</span><span>100K</span><span>1M</span></div>
+          </div>
+          <button type="button" class="run" id="simulate">Run 1,000,000 rips</button>
+        </div>
         <div class="progress" aria-hidden="true"><i id="progress"></i></div>
         <div class="scroll"><table id="sim"></table></div>
       </section>
@@ -367,8 +380,14 @@ hold = 1 − EV   (negative means players win)</pre>
           $("example").innerHTML = `<thead><tr><th>Shape</th><th>You pay</th><th>Average card</th><th>Average PnL</th><th class="hide-sm">ROI</th></tr></thead><tbody>${body}</tbody>`;
         }
 
-        const N = 1_000_000;
+        let N = 1_000_000;
         const CHUNK = 50_000;
+        const ripLabel = () => `Run ${count(N)} rip${N === 1 ? "" : "s"}`;
+        $("rips").addEventListener("input", (e) => {
+          N = 10 ** Number(e.target.value);
+          $("rips-out").textContent = count(N);
+          if (!$("simulate").disabled) $("simulate").textContent = ripLabel();
+        });
         let runs = [];
         const resetRuns = () => (runs = SHAPES.map((shape) => ({ shape, n: 0, sum: 0, wins: 0, best: 0 })));
 
@@ -385,23 +404,27 @@ hold = 1 − EV   (negative means players win)</pre>
           resetRuns();
           let index = 0;
           $("simulate").disabled = true;
+          $("rips").disabled = true;
+          const total = N;
           const step = () => {
             const run = runs[index];
             const odds = PULL_ODDS[run.shape.key];
-            for (let i = 0; i < CHUNK; i += 1) {
+            const batch = Math.min(CHUNK, total - run.n);
+            for (let i = 0; i < batch; i += 1) {
               const m = rollMultiple(odds).mult;
               run.sum += m;
               if (m > 1) run.wins += 1;
               if (m > run.best) run.best = m;
             }
-            run.n += CHUNK;
-            if (run.n >= N) index += 1;
-            $("progress").style.width = `${(runs.reduce((s, r) => s + r.n, 0) / (N * runs.length)) * 100}%`;
+            run.n += batch;
+            if (run.n >= total) index += 1;
+            $("progress").style.width = `${(runs.reduce((s, r) => s + r.n, 0) / (total * runs.length)) * 100}%`;
             drawSim();
             if (index < runs.length) requestAnimationFrame(step);
             else {
               $("simulate").disabled = false;
-              $("simulate").textContent = "Run it again";
+              $("rips").disabled = false;
+              $("simulate").textContent = `${ripLabel()} again`;
             }
           };
           requestAnimationFrame(step);
