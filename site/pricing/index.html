@@ -126,8 +126,7 @@
 
       ul.fine { margin: 16px 0 0; padding-left: 20px; color: var(--muted); max-width: 72ch; }
       ul.fine li + li { margin-top: 8px; }
-      ul.fine strong { color: var(--ink); font-weight: 600; }
-      footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 64px; padding: 22px 0 max(32px, env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
+            footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 64px; padding: 22px 0 max(32px, env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
 
       @media (max-width: 860px) {
         header.intro { grid-template-columns: 1fr; gap: 20px; }
@@ -164,73 +163,73 @@
 
       <header class="intro">
         <div>
-          <h1>Every pack pays back about 1.31x, on average</h1>
+          <h1>Packs here pay back about $1.31 for every dollar</h1>
           <p class="lede">
-            Each photo is a pack with a fixed price. Ripping it pays out a card worth a random multiple of that price.
-            Real pack-rip sites usually keep <strong>about 10%</strong> for the house, so a dollar of packs returns around
-            90 cents. Pack Ripz flips that on purpose, to make it more engaging for the people visiting your site. It's all fake
-            money: nothing to buy, nothing to cash out.
+            Every photo is a pack with a price on it. Rip one and you get a card worth some random multiple of that price.
+            Real pack-rip sites keep <strong>about 10%</strong> for the house, so over time a dollar spent gets you about
+            90 cents back. This site flips that so it's more fun for the people visiting it. None of it is real money.
           </p>
         </div>
         <dl class="figures" id="figures"></dl>
       </header>
 
       <div class="chart">
-        <h2>What $1 of packs returns</h2>
-        <p>Long-run average per dollar spent. The yellow line is break-even, $1.00.</p>
+        <h2>What $1 of packs gets you back</h2>
+        <p>Averaged over a lot of rips. The yellow line at $1.00 is break-even.</p>
         <div class="rows" id="returns"></div>
       </div>
 
       <section aria-labelledby="prices-title">
-        <h2 id="prices-title">Eight prices, fixed per photo</h2>
-        <p class="sub" id="prices-sub">The price comes from a hash of the photo's file name, so a photo costs the same for everyone, on every visit.</p>
+        <h2 id="prices-title">Pack prices</h2>
+        <p class="sub" id="prices-sub">There are eight prices. A photo's price comes from a hash of its file name, so it never changes and it's the same for everyone.</p>
         <div class="scroll"><table id="prices"></table></div>
       </section>
 
       <section aria-labelledby="odds-title">
-        <h2 id="odds-title">Two odds tables, the same 1.31x return</h2>
+        <h2 id="odds-title">Odds</h2>
         <p class="sub">
-          Portrait and landscape photos each have their own odds. Portrait packs win more often in small amounts;
-          landscape packs win less often but hit bigger. Commons are the most common pull and carry the least value.
+          Portrait and landscape photos have separate odds tables, and both work out to about 1.31x. Portrait packs
+          win more often but smaller. Landscape packs lose more often and have bigger top hits. Commons show up the most
+          and add the least.
         </p>
         <div class="odds" id="odds"></div>
       </section>
 
       <section aria-labelledby="math-title">
-        <h2 id="math-title">The math, in four steps</h2>
-        <p class="sub">Every number on this page is computed from the odds tables with these formulas.</p>
+        <h2 id="math-title">How the numbers are worked out</h2>
+        <p class="sub">Everything on this page comes from the odds tables and these formulas.</p>
         <ol class="steps">
           <li>
-            <h3>Roll a rarity</h3>
-            <p>Opening a pack picks one band using the chances in the shape's table. They add up to 100%.</p>
+            <h3>Pick a rarity</h3>
+            <p>A rip picks one rarity using the chances in the table for that photo's shape.</p>
           </li>
           <li>
-            <h3>Roll a value inside it</h3>
-            <p>The multiple is drawn log-uniformly between the band's low and high, so 1x to 2x is as likely as 2x to 4x.</p>
+            <h3>Pick a value</h3>
+            <p>The multiple lands somewhere between that rarity's low and high, spread on a log scale, so 1x–2x is as likely as 2x–4x.</p>
             <pre>multiple   = lo × (hi / lo)^u,  u random in [0, 1)
 card value = pack price × multiple</pre>
           </li>
           <li>
-            <h3>Average each band</h3>
-            <p>A log-uniform band has a closed-form average.</p>
+            <h3>Average each rarity</h3>
+            <p>Spread that way, the average has a simple formula.</p>
             <pre>band average = (hi − lo) / ln(hi / lo)</pre>
           </li>
           <li>
             <h3>Add it up</h3>
-            <p>Expected value is the chance-weighted sum of the band averages. The hold is what's left of 1.</p>
+            <p>Multiply each rarity's average by its chance and add them up. That's the expected value. The house hold is 1 minus that.</p>
             <pre>EV   = Σ chance × band average
 hold = 1 − EV   (negative means players win)</pre>
           </li>
         </ol>
         <div class="example">
-          <h3>One $100 pack</h3>
+          <h3>Example: a $100 pack</h3>
           <div class="scroll"><table id="example"></table></div>
         </div>
       </section>
 
       <section aria-labelledby="sim-title">
-        <h2 id="sim-title">Check it with a million rips</h2>
-        <p class="sub">This runs the game's own pull code a million times per shape in your browser and sets the result beside the formula. Runs land a little apart because the big hits are rare.</p>
+        <h2 id="sim-title">Try it yourself</h2>
+        <p class="sub">The button runs the game's own pull code a million times for each shape, right here in your browser, and puts the result next to the formula's answer. Each run comes out a little different because the big hits are rare.</p>
         <button type="button" class="run" id="simulate">Simulate 1,000,000 rips per shape</button>
         <div class="progress" aria-hidden="true"><i id="progress"></i></div>
         <div class="scroll"><table id="sim"></table></div>
@@ -239,16 +238,16 @@ hold = 1 − EV   (negative means players win)</pre>
       <section aria-labelledby="fine-title">
         <h2 id="fine-title">Fine print</h2>
         <ul class="fine">
-          <li><strong>Every open is a new rip.</strong> Clicking a photo charges its pack price and rolls a fresh card, even if you opened it before. Arrowing between photos inside the viewer is free.</li>
-          <li><strong>Your session stays in this tab.</strong> Packs, spent, PnL and ROI live in sessionStorage: a reload keeps them, closing the tab resets them. Nothing is sent to a server.</li>
-          <li><strong>Short runs swing.</strong> Expected value is a long-run average. A few Commons in a row can leave you down, and one Chase Hit can make your night.</li>
-          <li><strong>No real money.</strong> There's nothing to buy, nothing to win and no cash value. This is a fan-made toy, not affiliated with or endorsed by Nintendo or The Pokémon Company.</li>
+          <li>Each time you click a photo you pay its price and get a new card, even if you've opened that photo before. Using the arrows inside the viewer is free.</li>
+          <li>Your totals are kept in this browser tab. Reloading keeps them and closing the tab clears them. Nothing is sent to a server.</li>
+          <li>1.31x is an average over a lot of rips. Over a handful you can easily end up down, or way up if you pull a Chase Hit.</li>
+          <li>There's no real money involved, and nothing to buy or cash out. This is a fan project and isn't affiliated with Nintendo or The Pokémon Company.</li>
         </ul>
       </section>
 
       <footer>
         <a href="/">← Back to the packs</a>
-        <span>Want one for your own camera roll? <a href="https://github.com/frivolouslabs/pack-ripz" target="_blank" rel="noopener noreferrer">The code is open source.</a></span>
+        <span>The code is <a href="https://github.com/frivolouslabs/pack-ripz" target="_blank" rel="noopener noreferrer">open source</a> if you want to make one from your own photos.</span>
       </footer>
     </div>
 
@@ -257,8 +256,8 @@ hold = 1 − EV   (negative means players win)</pre>
       {
         const TYPICAL_RETURN = 0.9;
         const SHAPES = [
-          { key: "portrait", title: "Portrait", blurb: "Steadier: more rips win, in smaller amounts." },
-          { key: "landscape", title: "Landscape", blurb: "Swingier: fewer rips win, bigger chase hits." },
+          { key: "portrait", title: "Portrait", blurb: "Wins more often, in smaller amounts." },
+          { key: "landscape", title: "Landscape", blurb: "Wins less often, with bigger top hits." },
         ];
         const $ = (id) => document.getElementById(id);
         const usd = (v, cents) => v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
@@ -289,10 +288,10 @@ hold = 1 − EV   (negative means players win)</pre>
         function renderFigures(photos) {
           const t = wallTotals(photos);
           const rows = [
-            ["Average return", x(t.ev), "per $1, across the wall"],
-            ["House hold", signed(1 - t.ev), "a typical site holds about +10%"],
-            ["Rips that win", pct(t.win, 0), "card worth more than its pack"],
-            ["Packs on the wall", photos.length ? count(photos.length) : "—", photos.length ? `${usd(t.spent)} to rip them all` : "loading the photo list"],
+            ["Average return", x(t.ev), "per $1 across all packs"],
+            ["House hold", signed(1 - t.ev), "typical sites: about +10%"],
+            ["Rips that win", pct(t.win, 0), "card worth more than the pack"],
+            ["Packs on the wall", photos.length ? count(photos.length) : "—", photos.length ? `${usd(t.spent)} to rip every one` : "loading the photo list"],
           ];
           $("figures").innerHTML = rows.map(([k, v, note]) => `<dt>${k}</dt><dd>${v}<small>${note}</small></dd>`).join("");
         }
@@ -336,7 +335,7 @@ hold = 1 − EV   (negative means players win)</pre>
             <th class="hide-sm">Avg card, portrait</th><th class="hide-sm">Avg card, landscape</th></tr></thead><tbody>${body}</tbody>${foot}`;
           if (have) {
             const portrait = photos.filter((p) => photoShape(p) === "portrait").length;
-            $("prices-sub").textContent += ` The wall has ${count(portrait)} portrait and ${count(photos.length - portrait)} landscape packs right now.`;
+            $("prices-sub").textContent += ` Right now the wall has ${count(portrait)} portrait and ${count(photos.length - portrait)} landscape packs.`;
           }
         }
 
