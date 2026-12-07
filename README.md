@@ -27,6 +27,7 @@ It's plain HTML, CSS and JavaScript, with no build step and no dependencies apar
   - Landscape packs are swingier: 1.310x on average, 50% of rips win, and Chase Hits go up to 120x.
   - Hits of 3x or more get a gold glow.
 - **Pricing page**: `/pricing/` shows every pack price, both odds tables, the expected-value math step by step, and a simulator with a slider from 10 to 1,000,000 rips per shape, so you can watch short runs swing and long runs land on the formula. It runs in the browser. It reads the same `economy.js` as the game, so it always matches. The **Odds & EV** link (bottom left) opens it, and **Make your own** (bottom right) links to this repo. Both hide during a rip.
+- **Game mode or a plain helix**: until `GAME_OPTION_FROM` (1 Jan 2027 by default, in each visitor's local time) the whole site is the pack game. After that it opens as a plain photo helix with no prices, rips or counters, and a holo-foil **I'm feeling lucky** button above the shape picker turns the game on. It then reads **Back to normal**, and the choice is remembered in `localStorage`. Set the date far in the future to stay game-only, or in the past to start with the toggle.
 - **Session counter**: packs ripped, total spent, PnL and ROI, top left. It is kept in `sessionStorage`, so it survives a reload but resets when the tab closes. Nothing is sent anywhere.
 - **Share**: builds a 1080x1920 image (Stories and iMessage size) with your best pull and your session stats, and opens the phone's share sheet. On desktop it downloads the PNG.
 - **The helix**: a pool of cards placed along a spiral and recycled as it turns, so hundreds of photos cost the same as a few dozen. Wheel, trackpad, drag and touch all spin it, with coasting. The pill at the bottom switches between portrait and landscape photos, and there are light and dark themes.
@@ -100,6 +101,7 @@ Expect two or three rounds of *"that feels too fast / too dense / too small on m
 | Pack prices and how often each appears | `PRICE_TIERS` in `site/packs/economy.js` |
 | Pull odds and value ranges (how generous it is) | `PULL_ODDS` in `site/packs/economy.js` |
 | The "Make your own" link | `site/index.html` and `site/pricing/index.html` |
+| When the game becomes an option (`GAME_OPTION_FROM`) | the `<head>` script in `site/index.html` |
 | Pack artwork | `site/packs/pack-art.webp` (portrait, about 2:3) |
 
 Notes:

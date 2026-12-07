@@ -1313,7 +1313,35 @@ hudEls.share.addEventListener("click", async (event) => {
   }
 });
 
-updateHud(readSession());
+/* Until GAME_OPTION_FROM (set in index.html) the site is the pack game only, with no toggle. From then
+   on it opens as the plain photo helix, and "I'm feeling lucky" turns on prices, pack rips, the HUD
+   and the corner links. */
+const GAME_ONLY = Date.now() < GAME_OPTION_FROM.getTime();
+const GAME_KEY = "packripz:game";
+const gameButton = document.getElementById("game-toggle");
+const gameLabel = document.getElementById("game-label");
+let game = GAME_ONLY;
+if (!GAME_ONLY) {
+  try {
+    game = localStorage.getItem(GAME_KEY) === "on";
+  } catch (error) {}
+}
+
+function setGame(on) {
+  game = on;
+  document.documentElement.classList.toggle("is-game", on);
+  gameButton.setAttribute("aria-pressed", String(on));
+  gameLabel.textContent = on ? "Back to normal" : "I'm feeling lucky";
+  if (!GAME_ONLY) {
+    try {
+      localStorage.setItem(GAME_KEY, on ? "on" : "off");
+    } catch (error) {}
+  }
+  updateHud(on ? readSession() : null);
+}
+
+if (!GAME_ONLY) gameButton.addEventListener("click", () => setGame(!game));
+setGame(game);
 
 let pullResult = null;
 let pullRaf = 0;
@@ -1407,7 +1435,7 @@ function openZoom(index) {
   state.zoomIndex = index;
   coast = 0;
   hidePull();
-  pullResult = rollPull(photo);
+  pullResult = game ? rollPull(photo) : null;
   const to = fittedBox(photo.w || state.cardW, photo.h || state.cardH);
   const fromT = flightTransform(from, to);
   const rest = REST;
@@ -1422,11 +1450,27 @@ function openZoom(index) {
   if (reduced) {
     viewerImg.style.transform = rest;
     viewer.classList.add("is-open");
-    showPull();
+    if (pullResult) showPull();
     return;
   }
   zoomDir = "open";
   viewer.classList.add("is-open");
+  if (!game) {
+    zoomAnim = viewerImg.animate([{ transform: fromT }, { transform: rest }], {
+      duration: 400,
+      easing: ZOOM_EASE,
+      fill: "both",
+    });
+    zoomAnim.onfinish = () => {
+      if (zoomDir === "close") {
+        finishClose();
+        return;
+      }
+      viewerImg.style.transform = rest;
+      dropZoomAnim();
+    };
+    return;
+  }
   const list = activePhotos();
   ripPack(photo, from, to, list.indexOf(photo) + 1, list.length, pullResult.cost);
 }

@@ -12,7 +12,7 @@
     />
     <link rel="preload" href="/packs/pokemon-solid.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="/packs/pack-art.webp" as="image" />
-    <link rel="stylesheet" href="/helix.css?v=27" />
+    <link rel="stylesheet" href="/helix.css?v=29" />
     <script>
       try {
         var theme = localStorage.getItem("theme");
@@ -22,6 +22,17 @@
         document.documentElement.dataset.theme = theme;
       } catch (error) {
         document.documentElement.dataset.theme = "dark";
+      }
+      /* The pack game is the whole site until GAME_OPTION_FROM (visitor's local time). From then on the
+         site opens as a plain photo helix and "I'm feeling lucky" turns the game on. Set it to
+         new Date(9999, 0, 1) to stay game-only, or new Date(0) to start with the toggle. */
+      var GAME_OPTION_FROM = new Date(2027, 0, 1);
+      if (Date.now() < GAME_OPTION_FROM.getTime()) {
+        document.documentElement.classList.add("is-game", "game-only");
+      } else {
+        try {
+          if (localStorage.getItem("packripz:game") === "on") document.documentElement.classList.add("is-game");
+        } catch (error) {}
       }
     </script>
   </head>
@@ -63,6 +74,15 @@
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="7" y="3" width="10" height="18" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6" />
         </svg>
+      </button>
+    </div>
+    <div class="pill game-pill">
+      <button type="button" id="game-toggle" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6" y="3" width="12" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M12 8.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="currentColor" />
+        </svg>
+        <span id="game-label">I'm feeling lucky</span>
       </button>
     </div>
     <div class="viewer" id="viewer" hidden>
@@ -107,6 +127,6 @@
     <div class="cursor" id="cursor" hidden></div>
     <p class="sr" id="status" aria-live="polite"></p>
     <script src="/packs/economy.js?v=1"></script>
-    <script src="/helix.js?v=35"></script>
+    <script src="/helix.js?v=37"></script>
   </body>
 </html>

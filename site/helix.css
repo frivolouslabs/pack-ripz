@@ -195,6 +195,70 @@ html.is-zoomed .viewer img {
   transition: opacity 0.2s ease;
 }
 
+/* Game mode is off by default: no price tags, HUD or corner links. */
+:root:not(.is-game) .corner-link,
+:root:not(.is-game) .card .price,
+:root:not(.is-game) .hud {
+  display: none;
+}
+
+.game-only .game-pill {
+  display: none;
+}
+
+.game-pill {
+  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 52px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.pill.game-pill button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 14px 0 11px;
+  color: var(--ink);
+  font: 800 11px Montserrat, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* "I'm feeling lucky": holo-foil, like a rare card. Plain again once the game is on. */
+.pill.game-pill button[aria-pressed="false"] {
+  color: #fff;
+  background: linear-gradient(100deg, #22d3ee, #6366f1 30%, #d946ef 55%, #f59e0b 80%, #22d3ee) 0 0 / 250% 100%;
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  animation: foil 6s linear infinite;
+}
+
+.pill.game-pill button[aria-pressed="false"]:hover {
+  filter: brightness(1.08) saturate(1.15);
+}
+
+@keyframes foil {
+  to {
+    background-position: 250% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill.game-pill button[aria-pressed="false"] {
+    animation: none;
+  }
+}
+
+.game-pill svg {
+  width: 17px;
+  height: 17px;
+}
+
+.pill.game-pill button[aria-pressed="true"]:hover {
+  background: var(--thumb);
+}
+
 .viewer:not([hidden]) ~ .corner-link {
   opacity: 0;
   pointer-events: none;
