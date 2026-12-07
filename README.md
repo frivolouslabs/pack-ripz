@@ -10,6 +10,10 @@ It's plain HTML, CSS and JavaScript, with no build step and no dependencies apar
 | --- | --- | --- |
 | ![A booster pack mid-rip](docs/pack.jpg) | ![A pulled photo with its value, PnL and ROI](docs/pull.jpg) | ![The 9:16 share image](docs/share.jpg) |
 
+| The pricing page | Both odds tables |
+| --- | --- |
+| ![The pricing page: average return, house hold and a chart of what $1 of packs gets back](docs/pricing.jpg) | ![Portrait and landscape odds tables with each rarity's share of the value](docs/odds.jpg) |
+
 | The helix | Dark mode |
 | --- | --- |
 | ![The helix in light mode](docs/light.jpg) | ![The helix in dark mode](docs/dark.jpg) |
