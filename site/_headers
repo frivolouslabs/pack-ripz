@@ -1,0 +1,11 @@
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/helix.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/helix.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/photos/*
+  Cache-Control: public, max-age=86400
