@@ -2,15 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cut" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Pack Ripz pricing, odds and expected value</title>
     <meta name="description" content="Every Pack Ripz pack price, the pull odds for portrait and landscape packs, and the expected-value math behind them." />
-    <meta name="theme-color" content="#0a0b1a" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap" rel="stylesheet" />
-    <link rel="preload" href="/packs/pokemon-solid.ttf" as="font" type="font/ttf" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet" />
+    <script>
+      try {
+        var theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch (error) {}
+    </script>
     <style>
+      /* VOICE work: a printed odds sheet, plain and exact
+         IDEA the paytable a card shop would pin up, with the house edge stated
+         PICTURE return on $1 of packs: typical site vs portrait vs landscape, break-even line
+         COLOUR white / near-black, logo blue leads, logo yellow marks break-even
+         TYPE Inter Tight 700 + Inter
+         LAYOUT finding left, key figures right, chart full width beneath; phone stacks */
+
       /* Pokemon Solid font by IPBP, CC BY 4.0: https://www.fontspace.com/pokemon-solid-font-f13844 */
       @font-face {
         font-family: "Pokemon Solid";
@@ -19,1019 +30,401 @@
       }
 
       :root {
-        --bg: #0a0b1a;
-        --panel: rgb(255 255 255 / 0.05);
-        --panel-line: rgb(255 255 255 / 0.12);
-        --ink: #f7f7fb;
-        --muted: #a3a6bd;
-        --gold: #ffcb05;
-        --gold-deep: #f2b705;
-        --up: #4ade80;
-        --down: #f87171;
-        --blue: #2a54b8;
-        color-scheme: dark;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html {
-        background: var(--bg);
-        -webkit-text-size-adjust: 100%;
-      }
-
-      body {
-        margin: 0;
-        color: var(--ink);
-        font: 500 16px/1.6 Montserrat, "Helvetica Neue", Arial, sans-serif;
-        font-variant-numeric: tabular-nums;
-        background:
-          radial-gradient(1200px 600px at 50% -10%, rgb(255 190 60 / 0.16), transparent 70%),
-          radial-gradient(900px 500px at 100% 30%, rgb(124 58 237 / 0.12), transparent 70%),
-          var(--bg);
-      }
-
-      .hero-art {
-        position: absolute;
-        inset: 0 0 auto;
-        height: 560px;
-        z-index: -1;
-        background: url("/packs/pack-art.webp") center 30% / cover no-repeat;
-        opacity: 0.22;
-        mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
-        -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
-      }
-
-      a {
-        color: inherit;
-      }
-
-      .wrap {
-        width: min(1040px, 100% - 40px);
-        margin: 0 auto;
-      }
-
-      nav.top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: max(20px, env(safe-area-inset-top)) 0 0;
-      }
-
-      .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        height: 40px;
-        padding: 0 16px 0 13px;
-        border: 1px solid var(--panel-line);
-        border-radius: 999px;
-        background: rgb(255 255 255 / 0.07);
-        color: var(--ink);
-        font: 800 11px Montserrat, sans-serif;
-        letter-spacing: 0.1em;
-        text-decoration: none;
-        text-transform: uppercase;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-      }
-
-      .chip:hover {
-        background: rgb(255 255 255 / 0.14);
-      }
-
-      .chip svg {
-        width: 16px;
-        height: 16px;
-      }
-
-      .chip.gold {
-        border-color: transparent;
-        background: linear-gradient(180deg, #ffe066, var(--gold-deep));
-        color: #2b1800;
-        box-shadow: 0 6px 20px rgb(242 183 5 / 0.3);
-      }
-
-      header {
-        padding: 56px 0 8px;
-        text-align: center;
-      }
-
-      .logo {
-        margin: 0;
-        color: var(--gold);
-        font: 400 clamp(64px, 13vw, 120px) / 1 "Pokemon Solid", "Arial Black", sans-serif;
-        letter-spacing: 0.02em;
-        -webkit-text-stroke: 0;
-        text-shadow:
-          3px 0 0 var(--blue), -3px 0 0 var(--blue), 0 3px 0 var(--blue), 0 -3px 0 var(--blue),
-          3px 3px 0 var(--blue), -3px -3px 0 var(--blue), 3px -3px 0 var(--blue), -3px 3px 0 var(--blue),
-          0 8px 0 #172f78, 0 14px 30px rgb(0 0 0 / 0.5);
-      }
-
-      h1 {
-        /* room for descenders like the p in "Ripz" */
-        margin: 1em 0 0;
-        font-size: clamp(26px, 4.4vw, 40px);
-        font-weight: 900;
-        line-height: 1.15;
-        letter-spacing: -0.01em;
-      }
-
-      .lead {
-        max-width: 680px;
-        margin: 14px auto 0;
-        color: var(--muted);
-        font-size: 17px;
-      }
-
-      .house-note {
-        max-width: 680px;
-        margin: 18px auto 0;
-        padding: 12px 16px;
-        border: 1px solid rgb(255 255 255 / 0.1);
-        border-left: 3px solid var(--gold);
-        border-radius: 10px;
-        background: rgb(255 255 255 / 0.03);
-        color: var(--muted);
-        font-size: 15px;
-        text-align: left;
-      }
-
-      .house-note strong {
-        color: var(--ink);
-      }
-
-      .lead strong {
-        color: var(--ink);
-      }
-
-      .stats {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 14px;
-        margin: 40px 0 0;
-      }
-
-      .stat {
-        padding: 20px 18px 18px;
-        border: 1px solid var(--panel-line);
-        border-radius: 20px;
-        background: var(--panel);
-        text-align: center;
-      }
-
-      .stat small,
-      .label {
-        display: block;
-        color: var(--muted);
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-      }
-
-      .stat b {
-        display: block;
-        margin-top: 6px;
-        font-size: clamp(26px, 4vw, 38px);
-        font-weight: 900;
-        line-height: 1.1;
-      }
-
-      .stat span {
-        display: block;
-        margin-top: 6px;
-        color: var(--muted);
-        font-size: 13px;
-      }
-
-      .up {
-        color: var(--up);
-      }
-
-      .down {
-        color: var(--down);
-      }
-
-      .goldtext {
-        color: var(--gold);
-      }
-
-      section {
-        margin-top: 72px;
-      }
-
-      h2 {
-        margin: 0;
-        font-size: clamp(22px, 3.2vw, 30px);
-        font-weight: 900;
-        letter-spacing: -0.01em;
-      }
-
-      .sub {
-        max-width: 720px;
-        margin: 8px 0 22px;
-        color: var(--muted);
-      }
-
-      .panel {
-        border: 1px solid var(--panel-line);
-        border-radius: 22px;
-        background: var(--panel);
-        overflow: hidden;
-      }
-
-      .scroll {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-      }
-
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 15px;
-      }
-
-      th,
-      td {
-        padding: 13px 18px;
-        text-align: right;
-        white-space: nowrap;
-      }
-
-      th:first-child,
-      td:first-child {
-        text-align: left;
-      }
-
-      thead th {
-        color: var(--muted);
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        border-bottom: 1px solid var(--panel-line);
-      }
-
-      tbody tr + tr td {
-        border-top: 1px solid rgb(255 255 255 / 0.06);
-      }
-
-      tfoot td {
-        border-top: 1px solid var(--panel-line);
-        background: rgb(255 255 255 / 0.04);
-        font-weight: 800;
-      }
-
-      td b {
-        font-weight: 800;
-      }
-
-      .price-tag {
-        display: inline-block;
-        min-width: 64px;
-        padding: 3px 10px;
-        border-radius: 999px;
-        background: rgb(255 255 255 / 0.1);
-        font-weight: 900;
-        text-align: center;
-      }
-
-      .price-tag.t100 {
-        background: rgb(56 189 248 / 0.2);
-        color: #7dd3fc;
-      }
-
-      .price-tag.t500 {
-        background: rgb(168 85 247 / 0.22);
-        color: #d8b4fe;
-      }
-
-      .price-tag.t1000 {
-        background: linear-gradient(180deg, #ffe066, var(--gold-deep));
-        color: #2b1800;
-      }
-
-      .bar {
-        display: inline-block;
-        width: 90px;
-        height: 6px;
-        margin-right: 10px;
-        border-radius: 3px;
-        background: rgb(255 255 255 / 0.08);
-        vertical-align: middle;
-        overflow: hidden;
-      }
-
-      .bar i {
-        display: block;
-        height: 100%;
-        border-radius: 3px;
-        background: var(--gold);
-      }
-
-      .odds-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 18px;
-      }
-
-      .odds-head {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        padding: 20px 20px 16px;
-      }
-
-      .shape-icon {
-        flex: none;
-        display: grid;
-        place-items: center;
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
-        background: rgb(255 203 5 / 0.14);
-        color: var(--gold);
-      }
-
-      .shape-icon svg {
-        width: 22px;
-        height: 22px;
-      }
-
-      .odds-head h3 {
-        margin: 0;
-        font-size: 19px;
-        font-weight: 900;
-      }
-
-      .odds-head p {
-        margin: 2px 0 0;
-        color: var(--muted);
-        font-size: 14px;
-        line-height: 1.4;
-      }
-
-      .odds-panel table {
-        font-size: 14px;
-      }
-
-      .odds-panel th,
-      .odds-panel td {
-        padding: 11px 9px;
-      }
-
-      .odds-panel th:first-child,
-      .odds-panel td:first-child {
-        padding-left: 18px;
-      }
-
-      .odds-panel th:last-child,
-      .odds-panel td:last-child {
-        padding-right: 18px;
-      }
-
-      .onein {
-        display: block;
-        color: var(--muted);
-        font-size: 11px;
-        font-weight: 600;
-      }
-
-      .rarity {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-weight: 800;
-      }
-
-      .rarity::before {
-        content: "";
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background: var(--dot);
-      }
-
-      .summary {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        border-top: 1px solid var(--panel-line);
-        background: rgb(255 255 255 / 0.04);
-      }
-
-      .summary div {
-        padding: 14px 10px;
-        text-align: center;
-      }
-
-      .summary div + div {
-        border-left: 1px solid rgb(255 255 255 / 0.06);
-      }
-
-      .summary b {
-        display: block;
-        margin-top: 3px;
-        font-size: 20px;
-        font-weight: 900;
-      }
-
-      .math {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 18px;
-      }
-
-      .step {
-        padding: 22px 22px 20px;
-      }
-
-      .step .num {
-        display: inline-grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        margin-bottom: 10px;
-        border-radius: 50%;
-        background: var(--gold);
-        color: #2b1800;
-        font-size: 14px;
-        font-weight: 900;
-      }
-
-      .step h3 {
-        margin: 0 0 6px;
-        font-size: 17px;
-        font-weight: 900;
-      }
-
-      .step p {
-        margin: 0;
-        color: var(--muted);
-        font-size: 15px;
-      }
-
-      .formula {
-        display: block;
-        margin: 12px 0 0;
-        padding: 12px 14px;
-        border-radius: 12px;
-        background: rgb(0 0 0 / 0.35);
-        color: var(--ink);
-        font: 600 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
-        overflow-x: auto;
-        white-space: pre;
-      }
-
-      .example {
-        margin-top: 18px;
-        padding: 22px;
-      }
-
-      .example h3 {
-        margin: 0 0 12px;
-        font-size: 17px;
-        font-weight: 900;
-      }
-
-      .example table td {
-        padding: 9px 12px;
-      }
-
-      .sim {
-        padding: 22px;
-      }
-
-      .sim-row {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 18px;
-        margin-top: 18px;
-      }
-
-      .sim-card {
-        padding: 16px 18px;
-        border: 1px solid rgb(255 255 255 / 0.08);
-        border-radius: 16px;
-        background: rgb(0 0 0 / 0.25);
-      }
-
-      .sim-card h3 {
-        margin: 0 0 10px;
-        font-size: 15px;
-        font-weight: 900;
-      }
-
-      .sim-card dl {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 6px 12px;
-        margin: 0;
-        font-size: 14px;
-      }
-
-      .sim-card dt {
-        color: var(--muted);
-      }
-
-      .sim-card dd {
-        margin: 0;
-        font-weight: 800;
-        text-align: right;
-      }
-
-      .progress {
-        height: 4px;
-        margin-top: 12px;
-        border-radius: 2px;
-        background: rgb(255 255 255 / 0.08);
-        overflow: hidden;
-      }
-
-      .progress i {
-        display: block;
-        width: 0;
-        height: 100%;
-        background: var(--gold);
-        transition: width 0.1s linear;
-      }
-
-      button.chip {
-        cursor: pointer;
-      }
-
-      button.chip:disabled {
-        opacity: 0.6;
-        cursor: progress;
-      }
-
-      ul.fine {
-        margin: 0;
-        padding: 22px 22px 22px 42px;
-        color: var(--muted);
-      }
-
-      ul.fine li + li {
-        margin-top: 10px;
-      }
-
-      ul.fine strong {
-        color: var(--ink);
-      }
-
-      footer {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        margin: 80px 0 0;
-        padding: 28px 0 max(36px, env(safe-area-inset-bottom));
-        border-top: 1px solid var(--panel-line);
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      footer .chips {
-        display: flex;
-        gap: 10px;
-      }
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #0e1017);
+        --ink: light-dark(#14161d, #eceef4);
+        --muted: light-dark(#5c6170, #9ba0b1);
+        --rule: light-dark(#e3e5eb, #262a36);
+        --track: light-dark(#eef0f4, #1c1f2a);
+        --lead: light-dark(#2a54b8, #7d9fff);
+        --quiet: light-dark(#b9bdc8, #4a4f5e);
+        --mark: #f2b705;
+        --up: light-dark(#17803d, #5bd68a);
+        --code: light-dark(#f5f6f8, #161922);
+      }
+      :root[data-theme="light"] { color-scheme: light; }
+      :root[data-theme="dark"] { color-scheme: dark; }
+      * { box-sizing: border-box; min-width: 0; }
+      html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 Inter, "Helvetica Neue", Arial, sans-serif; overflow-x: clip; }
+      a { color: inherit; }
+      .wrap { width: min(1080px, 100% - 40px); margin: 0 auto; }
+      h1, h2, h3 { font-family: "Inter Tight", Inter, sans-serif; font-weight: 700; letter-spacing: -0.012em; line-height: 1.12; margin: 0; }
+      .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .up { color: var(--up); }
+
+      nav.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: max(18px, env(safe-area-inset-top)) 0 16px; border-bottom: 1px solid var(--rule); }
+      .brand { display: flex; align-items: center; gap: 16px; text-decoration: none; }
+      .logo { color: #ffcb05; font: 400 30px/1.2 "Pokemon Solid", "Arial Black", sans-serif; letter-spacing: 0.02em; -webkit-text-stroke: 3px #2a54b8; paint-order: stroke fill; }
+      .back { color: var(--muted); font-size: 14px; }
+      .brand:hover .back { color: var(--ink); }
+      .repo { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--rule); border-radius: 8px; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+      .repo:hover { border-color: var(--muted); }
+      .repo svg { width: 16px; height: 16px; }
+
+      header.intro { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 56px; padding: 44px 0 32px; }
+      h1 { font-size: clamp(32px, 4.6vw, 48px); }
+      .lede { margin: 16px 0 0; max-width: 60ch; font-size: 17px; color: var(--muted); }
+      .lede strong { color: var(--ink); font-weight: 600; }
+      dl.figures { display: grid; grid-template-columns: 1fr auto; margin: 4px 0 0; align-self: start; }
+      dl.figures dt, dl.figures dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--rule); }
+      dl.figures dt { color: var(--muted); font-size: 15px; padding-top: 13px; }
+      dl.figures dd { padding-left: 16px; text-align: right; font: 600 21px/1.25 "Inter Tight", Inter, sans-serif; font-variant-numeric: tabular-nums; }
+      dl.figures dd small { display: block; color: var(--muted); font: 400 13px/1.4 Inter, sans-serif; }
+
+      .chart { padding: 20px 0 4px; border-top: 1px solid var(--ink); }
+      .chart h2 { font-size: 18px; }
+      .chart > p { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+      .rows { display: grid; grid-template-columns: 12em minmax(0, 1fr) 4.5em; gap: 12px 16px; align-items: center; padding-top: 20px; }
+      .rows .label { font-size: 15px; line-height: 1.35; }
+      .rows .label small { display: block; color: var(--muted); font-size: 13px; }
+      .track { position: relative; height: 28px; }
+      .track i { position: absolute; inset: 0 auto 0 0; background: var(--lead); border-radius: 0 3px 3px 0; }
+      .track i.quiet { background: var(--quiet); }
+      .rows .val { font: 600 18px "Inter Tight", Inter, sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
+      .even { position: absolute; z-index: 1; top: -6px; bottom: -6px; border-left: 2px solid var(--mark); }
+      .axis { grid-column: 2; position: relative; height: 18px; font-size: 13px; color: var(--muted); }
+      .axis span { position: absolute; transform: translateX(-50%); }
+      .axis span:first-child { transform: none; }
+      .axis span:last-child { transform: translateX(-100%); }
+
+      section { padding: 60px 0 0; }
+      section > h2 { font-size: clamp(24px, 3vw, 30px); }
+      .sub { margin: 8px 0 20px; max-width: 68ch; color: var(--muted); }
+      .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+      th, td { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--rule); }
+      th:first-child, td:first-child { text-align: left; padding-left: 0; }
+      th:last-child, td:last-child { padding-right: 0; }
+      thead th { font-size: 13px; font-weight: 500; color: var(--muted); border-bottom-color: var(--ink); vertical-align: bottom; }
+      tfoot td { font-weight: 600; border-bottom: 0; border-top: 1px solid var(--ink); }
+      td small { display: block; color: var(--muted); font-size: 12.5px; }
+      .meter { display: inline-block; width: 72px; height: 8px; margin-right: 10px; background: var(--track); vertical-align: 1px; }
+      .meter i { display: block; height: 100%; background: var(--lead); }
+
+      .odds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+      .odds h3 { font-size: 19px; }
+      .odds h3 + p { margin: 2px 0 10px; color: var(--muted); font-size: 15px; }
+      dl.totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; }
+      dl.totals dt { color: var(--muted); font-size: 13px; }
+      dl.totals dd { margin: 0; font: 600 18px "Inter Tight", Inter, sans-serif; font-variant-numeric: tabular-nums; }
+
+      ol.steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 48px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+      ol.steps li { counter-increment: step; padding-top: 14px; border-top: 1px solid var(--rule); }
+      ol.steps h3 { font-size: 17px; }
+      ol.steps h3::before { content: counter(step) ". "; color: var(--muted); }
+      ol.steps p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+      pre { margin: 10px 0 0; padding: 10px 12px; background: var(--code); border-radius: 6px; font: 13.5px/1.55 ui-monospace, "SF Mono", Menlo, monospace; overflow-x: auto; }
+      .example { margin-top: 40px; }
+      .example h3 { font-size: 17px; margin-bottom: 6px; }
+
+      button.run { font: 500 15px Inter, sans-serif; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--lead); color: var(--bg); cursor: pointer; }
+      button.run:disabled { opacity: 0.6; cursor: progress; }
+      button.run:focus-visible, .repo:focus-visible { outline: 2px solid var(--lead); outline-offset: 2px; }
+      .progress { height: 2px; margin: 16px 0 4px; background: var(--track); }
+      .progress i { display: block; width: 0; height: 100%; background: var(--lead); }
+
+      ul.fine { margin: 16px 0 0; padding-left: 20px; color: var(--muted); max-width: 72ch; }
+      ul.fine li + li { margin-top: 8px; }
+      ul.fine strong { color: var(--ink); font-weight: 600; }
+      footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 64px; padding: 22px 0 max(32px, env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
 
       @media (max-width: 860px) {
-        .stats {
-          grid-template-columns: repeat(2, 1fr);
-        }
-
-        .odds-grid,
-        .math,
-        .sim-row {
-          grid-template-columns: 1fr;
-        }
+        header.intro { grid-template-columns: 1fr; gap: 20px; }
+        .odds, ol.steps { grid-template-columns: 1fr; }
       }
-
-      @media (max-width: 520px) {
-        .wrap {
-          width: calc(100% - 28px);
-        }
-
-        header {
-          padding-top: 36px;
-        }
-
-        .stats {
-          gap: 10px;
-        }
-
-        .stat {
-          padding: 16px 10px 14px;
-        }
-
-        th,
-        td {
-          padding: 11px 12px;
-        }
-
-        .summary b {
-          font-size: 17px;
-        }
-
-        .chip .long {
-          display: none;
-        }
-
-        .hide-sm {
-          display: none;
-        }
-
-        th,
-        td,
-        .odds-panel th,
-        .odds-panel td {
-          padding-left: 8px;
-          padding-right: 8px;
-        }
-
-        th:first-child,
-        td:first-child,
-        .odds-panel th:first-child,
-        .odds-panel td:first-child {
-          padding-left: 14px;
-        }
-
-        th:last-child,
-        td:last-child,
-        .odds-panel th:last-child,
-        .odds-panel td:last-child {
-          padding-right: 14px;
-        }
-
-        table,
-        .odds-panel table {
-          font-size: 13px;
-        }
-
-        .price-tag {
-          min-width: 0;
-        }
+      @media (max-width: 600px) {
+        .wrap { width: calc(100% - 32px); }
+        .back { display: none; }
+        header.intro { padding-top: 28px; }
+        .rows { grid-template-columns: minmax(0, 1fr) 3.6em; gap: 6px 12px; padding-top: 12px; }
+        .rows .label { grid-column: 1 / -1; margin-top: 12px; font-size: 14px; }
+        .rows .label small { display: inline; margin-left: 6px; }
+        .axis { grid-column: 1; }
+        .axis .minor { display: none; }
+        .rows .val { font-size: 16px; }
+        table { font-size: 13px; }
+        th, td { padding: 8px 6px; }
+        .hide-sm { display: none; }
+        .meter { width: 32px; margin-right: 6px; }
+        dl.totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
-
-      @media (min-width: 521px) {
-        .show-sm {
-          display: none;
-        }
-      }
-
-      @media (max-width: 520px) {
-        span.show-sm {
-          display: inline;
-        }
-      }
-
-      @media (min-width: 521px) {
-        .chip .short {
-          display: none;
-        }
-      }
+      @media (max-width: 380px) { .repo .long { display: none; } }
     </style>
   </head>
   <body>
-    <div class="hero-art" aria-hidden="true"></div>
     <div class="wrap">
       <nav class="top">
-        <a class="chip" href="/">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          <span class="long">Back to the packs</span><span class="short">Packs</span>
-        </a>
-        <a class="chip gold" href="https://github.com/frivolouslabs/pack-ripz" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
-          <span class="long">Make your own</span><span class="short">Make yours</span>
+        <a class="brand" href="/"><span class="logo" id="logo">Pack Ripz</span><span class="back">← Back to the packs</span></a>
+        <a class="repo" href="https://github.com/frivolouslabs/pack-ripz" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.470 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.920.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
+          <span class="long">Make your own</span>
         </a>
       </nav>
 
-      <header>
-        <p class="logo" id="logo">Pack Ripz</p>
-        <h1>Pricing, odds and expected value</h1>
-        <p class="lead">
-          Every photo is a pack. Ripping one costs its price and pays out a card worth a random multiple of that price.
-          The odds are tilted <strong>in your favor</strong>: on average a card is worth more than its pack.
-          It's all fake money, with nothing to buy and nothing to cash out.
-        </p>
-        <p class="house-note">Real pack-rip sites usually keep <strong>about 10%</strong> for the house, so a dollar of packs returns around 90 cents. Pack Ripz flips that on purpose, to make it more engaging for the people visiting your site: a dollar of packs returns about <strong>$1.31</strong>.</p>
-        <div class="stats" id="stats" aria-live="polite"></div>
+      <header class="intro">
+        <div>
+          <h1>Every pack pays back about 1.31x, on average</h1>
+          <p class="lede">
+            Each photo is a pack with a fixed price. Ripping it pays out a card worth a random multiple of that price.
+            Real pack-rip sites usually keep <strong>about 10%</strong> for the house, so a dollar of packs returns around
+            90 cents. Pack Ripz flips that on purpose, to make it more engaging for the people visiting your site. It's all fake
+            money: nothing to buy, nothing to cash out.
+          </p>
+        </div>
+        <dl class="figures" id="figures"></dl>
       </header>
 
+      <div class="chart">
+        <h2>What $1 of packs returns</h2>
+        <p>Long-run average per dollar spent. The yellow line is break-even, $1.00.</p>
+        <div class="rows" id="returns"></div>
+      </div>
+
       <section aria-labelledby="prices-title">
-        <h2 id="prices-title">Pack prices</h2>
-        <p class="sub" id="prices-sub">
-          Each photo gets one of eight prices. The price comes from a hash of the photo's file name, so a photo always
-          costs the same, for everyone, on every visit.
-        </p>
-        <div class="panel"><div class="scroll"><table id="prices"></table></div></div>
+        <h2 id="prices-title">Eight prices, fixed per photo</h2>
+        <p class="sub" id="prices-sub">The price comes from a hash of the photo's file name, so a photo costs the same for everyone, on every visit.</p>
+        <div class="scroll"><table id="prices"></table></div>
       </section>
 
       <section aria-labelledby="odds-title">
-        <h2 id="odds-title">Pull odds</h2>
+        <h2 id="odds-title">Two odds tables, the same 1.31x return</h2>
         <p class="sub">
-          Portrait and landscape photos each have their own odds table, and each is tuned to pay back about
-          <b class="goldtext">1.31x</b> the pack price on average. Portrait packs are steady: more small wins.
-          Landscape packs are swingier: fewer wins, bigger chase hits.
+          Portrait and landscape photos each have their own odds. Portrait packs win more often in small amounts;
+          landscape packs win less often but hit bigger. Commons are the most common pull and carry the least value.
         </p>
-        <div class="odds-grid" id="odds"></div>
+        <div class="odds" id="odds"></div>
       </section>
 
       <section aria-labelledby="math-title">
-        <h2 id="math-title">How the math works</h2>
-        <p class="sub">Four steps take you from the odds tables to the numbers at the top of this page.</p>
-        <div class="math">
-          <div class="panel step">
-            <span class="num">1</span>
+        <h2 id="math-title">The math, in four steps</h2>
+        <p class="sub">Every number on this page is computed from the odds tables with these formulas.</p>
+        <ol class="steps">
+          <li>
             <h3>Roll a rarity</h3>
-            <p>Opening a pack picks one rarity band, using the chances in the shape's table. The chances add up to 100%.</p>
-          </div>
-          <div class="panel step">
-            <span class="num">2</span>
+            <p>Opening a pack picks one band using the chances in the shape's table. They add up to 100%.</p>
+          </li>
+          <li>
             <h3>Roll a value inside it</h3>
-            <p>
-              The card's multiple is drawn log-uniformly between the band's low and high (so 1x to 2x is as likely as 2x
-              to 4x), then multiplied by the pack price.
-            </p>
-            <code class="formula">multiple = lo × (hi / lo)^u,  u random in [0, 1)
-card value = pack price × multiple</code>
-          </div>
-          <div class="panel step">
-            <span class="num">3</span>
+            <p>The multiple is drawn log-uniformly between the band's low and high, so 1x to 2x is as likely as 2x to 4x.</p>
+            <pre>multiple   = lo × (hi / lo)^u,  u random in [0, 1)
+card value = pack price × multiple</pre>
+          </li>
+          <li>
             <h3>Average each band</h3>
-            <p>The average multiple of a log-uniform band has a closed form:</p>
-            <code class="formula">band average = (hi − lo) / ln(hi / lo)</code>
-          </div>
-          <div class="panel step">
-            <span class="num">4</span>
+            <p>A log-uniform band has a closed-form average.</p>
+            <pre>band average = (hi − lo) / ln(hi / lo)</pre>
+          </li>
+          <li>
             <h3>Add it up</h3>
-            <p>Expected value is the chance-weighted sum of band averages. The house hold is whatever is left of 1.</p>
-            <code class="formula">EV   = Σ chance × band average
-hold = 1 − EV   (negative = players win)
-ROI  = EV − 1</code>
-          </div>
+            <p>Expected value is the chance-weighted sum of the band averages. The hold is what's left of 1.</p>
+            <pre>EV   = Σ chance × band average
+hold = 1 − EV   (negative means players win)</pre>
+          </li>
+        </ol>
+        <div class="example">
+          <h3>One $100 pack</h3>
+          <div class="scroll"><table id="example"></table></div>
         </div>
-        <div class="panel example" id="example"></div>
       </section>
 
       <section aria-labelledby="sim-title">
-        <h2 id="sim-title">Check it yourself</h2>
-        <p class="sub">
-          This runs the game's own pull code a million times per shape, in your browser, and compares the result with the
-          formula. Different runs land a little apart because the rare hits are rare.
-        </p>
-        <div class="panel sim">
-          <button type="button" class="chip gold" id="simulate">Simulate 1,000,000 rips per shape</button>
-          <div class="progress" aria-hidden="true"><i id="progress"></i></div>
-          <div class="sim-row" id="sim"></div>
-        </div>
+        <h2 id="sim-title">Check it with a million rips</h2>
+        <p class="sub">This runs the game's own pull code a million times per shape in your browser and sets the result beside the formula. Runs land a little apart because the big hits are rare.</p>
+        <button type="button" class="run" id="simulate">Simulate 1,000,000 rips per shape</button>
+        <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+        <div class="scroll"><table id="sim"></table></div>
       </section>
 
       <section aria-labelledby="fine-title">
-        <h2 id="fine-title">The fine print</h2>
-        <div class="panel">
-          <ul class="fine">
-            <li><strong>Every open is a new rip.</strong> Clicking a photo in the helix charges its pack price and rolls a fresh card, even if you opened it before. Moving between photos with the arrows inside the viewer is free.</li>
-            <li><strong>Your session.</strong> Packs, spent, PnL and ROI are kept in this browser tab only (sessionStorage). Reloading keeps them; closing the tab resets them. Nothing is sent to a server.</li>
-            <li><strong>Short runs swing.</strong> Expected value is a long-run average. In a handful of rips a run of Commons can leave you red, and one Chase Hit can make your night.</li>
-            <li><strong>No real money.</strong> There's nothing to buy, nothing to win and no cash value. This is a fan-made toy, not affiliated with or endorsed by Nintendo or The Pokémon Company.</li>
-          </ul>
-        </div>
+        <h2 id="fine-title">Fine print</h2>
+        <ul class="fine">
+          <li><strong>Every open is a new rip.</strong> Clicking a photo charges its pack price and rolls a fresh card, even if you opened it before. Arrowing between photos inside the viewer is free.</li>
+          <li><strong>Your session stays in this tab.</strong> Packs, spent, PnL and ROI live in sessionStorage: a reload keeps them, closing the tab resets them. Nothing is sent to a server.</li>
+          <li><strong>Short runs swing.</strong> Expected value is a long-run average. A few Commons in a row can leave you down, and one Chase Hit can make your night.</li>
+          <li><strong>No real money.</strong> There's nothing to buy, nothing to win and no cash value. This is a fan-made toy, not affiliated with or endorsed by Nintendo or The Pokémon Company.</li>
+        </ul>
       </section>
 
       <footer>
-        <span>Want this for your own camera roll? The code is free and open source.</span>
-        <span class="chips">
-          <a class="chip" href="/">Rip packs</a>
-          <a class="chip gold" href="https://github.com/frivolouslabs/pack-ripz" target="_blank" rel="noopener noreferrer">Make your own</a>
-        </span>
+        <a href="/">← Back to the packs</a>
+        <span>Want one for your own camera roll? <a href="https://github.com/frivolouslabs/pack-ripz" target="_blank" rel="noopener noreferrer">The code is open source.</a></span>
       </footer>
     </div>
 
     <script src="/packs/economy.js?v=1"></script>
     <script>
-      const SHAPES = [
-        {
-          key: "portrait",
-          title: "Portrait packs",
-          blurb: "Steady: lots of small wins.",
-          icon: '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-        },
-        {
-          key: "landscape",
-          title: "Landscape packs",
-          blurb: "Swingy: fewer wins, bigger hits.",
-          icon: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-        },
-      ];
-      const DOTS = {
-        Common: "#9ca3af",
-        Uncommon: "#4ade80",
-        Rare: "#38bdf8",
-        "Ultra Rare": "#a78bfa",
-        "Secret Rare": "#f472b6",
-        "Chase Hit": "#ffcb05",
-      };
+      {
+        const TYPICAL_RETURN = 0.9;
+        const SHAPES = [
+          { key: "portrait", title: "Portrait", blurb: "Steadier: more rips win, in smaller amounts." },
+          { key: "landscape", title: "Landscape", blurb: "Swingier: fewer rips win, bigger chase hits." },
+        ];
+        const $ = (id) => document.getElementById(id);
+        const usd = (v, cents) => v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+        const pct = (v, d = 1) => `${(v * 100).toFixed(d)}%`;
+        const signed = (v, d = 1) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(d)}%`;
+        const x = (v, d = 2) => `${v.toFixed(d)}x`;
+        const count = (n) => n.toLocaleString("en-US");
+        const STATS = Object.fromEntries(SHAPES.map((s) => [s.key, oddsStats(PULL_ODDS[s.key])]));
 
-      const usd = (value, cents) =>
-        value.toLocaleString("en-US", {
-          style: "currency",
-          currency: "USD",
-          minimumFractionDigits: cents ? 2 : 0,
-          maximumFractionDigits: cents ? 2 : 0,
-        });
-      const pct = (value, digits = 1) => `${(value * 100).toFixed(digits)}%`;
-      const signedPct = (value, digits = 1) => `${value >= 0 ? "+" : "−"}${Math.abs(value * 100).toFixed(digits)}%`;
-      const mult = (value, digits = 2) => `${value.toFixed(digits)}x`;
-      const oneIn = (p) => `1 in ${Math.round(1 / p).toLocaleString("en-US")}`;
-      const count = (n) => n.toLocaleString("en-US");
-      const tagClass = (price) => (price >= 100 ? `t${price}` : "");
-
-      const STATS = Object.fromEntries(SHAPES.map((s) => [s.key, oddsStats(PULL_ODDS[s.key])]));
-
-      function renderStats(photos) {
-        let spent = 0;
-        let expected = 0;
-        let wins = 0;
-        for (const photo of photos) {
-          const price = packPrice(photo);
-          const stats = STATS[photoShape(photo)];
-          spent += price;
-          expected += price * stats.ev;
-          wins += stats.win;
+        if (typeof PACK_NAME === "string") {
+          $("logo").textContent = PACK_NAME;
+          document.title = `${PACK_NAME} pricing, odds and expected value`;
         }
-        const ev = photos.length ? expected / spent : (STATS.portrait.ev + STATS.landscape.ev) / 2;
-        const win = photos.length ? wins / photos.length : (STATS.portrait.win + STATS.landscape.win) / 2;
-        document.getElementById("stats").innerHTML = `
-          <div class="stat"><small>Average return</small><b class="goldtext">${mult(ev)}</b><span>per $1 of packs</span></div>
-          <div class="stat"><small>Player edge</small><b class="up">${signedPct(ev - 1)}</b><span>house hold ${signedPct(1 - ev)}</span></div>
-          <div class="stat"><small>Rips that win</small><b>${pct(win, 0)}</b><span>card worth more than the pack</span></div>
-          <div class="stat"><small>Packs on the wall</small><b>${photos.length ? count(photos.length) : "—"}</b><span>${photos.length ? `${usd(spent)} to rip them all` : "photo list unavailable"}</span></div>`;
-      }
 
-      function renderPrices(photos) {
-        const total = PRICE_TIERS.reduce((sum, [, weight]) => sum + weight, 0);
-        const counts = {};
-        for (const [price] of PRICE_TIERS) counts[price] = { portrait: 0, landscape: 0 };
-        for (const photo of photos) counts[packPrice(photo)][photoShape(photo)] += 1;
-        const maxWeight = Math.max(...PRICE_TIERS.map(([, weight]) => weight));
-        let spent = { portrait: 0, landscape: 0 };
-        let back = { portrait: 0, landscape: 0 };
-        const rows = PRICE_TIERS.map(([price, weight]) => {
-          for (const key of ["portrait", "landscape"]) {
-            spent[key] += price * counts[price][key];
-            back[key] += price * counts[price][key] * STATS[key].ev;
+        function wallTotals(photos) {
+          let spent = 0, back = 0, wins = 0;
+          for (const photo of photos) {
+            const price = packPrice(photo);
+            const s = STATS[photoShape(photo)];
+            spent += price;
+            back += price * s.ev;
+            wins += s.win;
           }
-          return `<tr>
-            <td><span class="price-tag ${tagClass(price)}">${usd(price)}</span></td>
-            <td><span class="bar hide-sm"><i style="width:${(weight / maxWeight) * 100}%"></i></span>${pct(weight / total, 0)}</td>
-            <td>${photos.length ? count(counts[price].portrait) : "—"}</td>
-            <td>${photos.length ? count(counts[price].landscape) : "—"}</td>
-            <td class="hide-sm">${usd(price * STATS.portrait.ev, true)}</td>
-            <td class="hide-sm">${usd(price * STATS.landscape.ev, true)}</td>
-          </tr>`;
-        }).join("");
-        const foot = photos.length
-          ? `<tfoot><tr>
-              <td>Rip <span class="hide-sm">every pack</span><span class="show-sm">all</span></td><td></td>
-              <td>${usd(spent.portrait)}</td><td>${usd(spent.landscape)}</td>
-              <td class="up hide-sm">${usd(back.portrait)} back</td><td class="up hide-sm">${usd(back.landscape)} back</td>
-            </tr>
-            <tr class="show-sm"><td>Back</td><td></td><td class="up">${usd(back.portrait)}</td><td class="up">${usd(back.landscape)}</td></tr></tfoot>`
-          : "";
-        document.getElementById("prices").innerHTML = `
-          <thead><tr>
-            <th scope="col">Pack</th><th scope="col">Share</th>
-            <th scope="col">Portrait<span class="hide-sm"> packs</span></th><th scope="col">Landscape<span class="hide-sm"> packs</span></th>
-            <th scope="col" class="hide-sm">Avg card, portrait</th><th scope="col" class="hide-sm">Avg card, landscape</th>
-          </tr></thead>
-          <tbody>${rows}</tbody>${foot}`;
-        if (photos.length) {
-          document.getElementById("prices-sub").insertAdjacentHTML(
-            "beforeend",
-            ` The wall has ${count(photos.filter((p) => photoShape(p) === "portrait").length)} portrait and ${count(
-              photos.filter((p) => photoShape(p) === "landscape").length,
-            )} landscape packs right now.`,
-          );
+          const avg = (k) => (STATS.portrait[k] + STATS.landscape[k]) / 2;
+          return { spent, ev: spent ? back / spent : avg("ev"), win: photos.length ? wins / photos.length : avg("win") };
         }
-      }
 
-      function renderOdds() {
-        document.getElementById("odds").innerHTML = SHAPES.map((shape) => {
-          const odds = PULL_ODDS[shape.key];
-          const stats = STATS[shape.key];
-          const rows = odds
-            .map(
-              (band) => `<tr>
-                <td><span class="rarity" style="--dot:${DOTS[band.name] || "#fff"}">${band.name}</span></td>
-                <td>${pct(band.p, band.p < 0.01 ? 2 : 1)}<small class="onein">${oneIn(band.p)}</small></td>
-                <td>${band.lo}x–${band.hi}x</td>
-                <td>${mult(bandMean(band))}</td>
-                <td class="hide-sm">${(band.p * bandMean(band)).toFixed(3)}</td>
-              </tr>`,
-            )
-            .join("");
-          return `<div class="panel odds-panel">
-            <div class="odds-head"><span class="shape-icon" aria-hidden="true">${shape.icon}</span>
-              <div><h3>${shape.title}</h3><p>${shape.blurb}</p></div></div>
-            <div class="scroll"><table>
-              <thead><tr><th scope="col">Rarity</th><th scope="col">Chance</th><th scope="col">Pays</th><th scope="col">Avg</th><th scope="col" class="hide-sm">Adds to EV</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table></div>
-            <div class="summary">
-              <div><span class="label">EV</span><b class="goldtext">${mult(stats.ev, 3)}</b></div>
-              <div><span class="label">Hold</span><b class="up">${signedPct(stats.hold)}</b></div>
-              <div><span class="label">Win rate</span><b>${pct(stats.win)}</b></div>
-              <div><span class="label">3x or more</span><b>${pct(stats.bigHit, 2)}</b></div>
-            </div>
-          </div>`;
-        }).join("");
-      }
+        function renderFigures(photos) {
+          const t = wallTotals(photos);
+          const rows = [
+            ["Average return", x(t.ev), "per $1, across the wall"],
+            ["House hold", signed(1 - t.ev), "a typical site holds about +10%"],
+            ["Rips that win", pct(t.win, 0), "card worth more than its pack"],
+            ["Packs on the wall", photos.length ? count(photos.length) : "—", photos.length ? `${usd(t.spent)} to rip them all` : "loading the photo list"],
+          ];
+          $("figures").innerHTML = rows.map(([k, v, note]) => `<dt>${k}</dt><dd>${v}<small>${note}</small></dd>`).join("");
+        }
 
-      function renderExample() {
-        const price = 100;
-        const rows = SHAPES.map((shape) => {
-          const stats = STATS[shape.key];
-          return `<tr><td>${shape.title.replace(" packs", "")}</td><td class="hide-sm">${usd(price)}</td><td>${usd(price * stats.ev, true)}</td><td class="up hide-sm">${usd(price * (stats.ev - 1), true)}</td><td class="up">${signedPct(stats.ev - 1)}</td></tr>`;
-        }).join("");
-        document.getElementById("example").innerHTML = `
-          <h3>Worked example: one ${usd(price)} pack</h3>
-          <div class="scroll"><table>
-            <thead><tr><th scope="col">Shape</th><th scope="col" class="hide-sm">You pay</th><th scope="col">Avg card</th><th scope="col" class="hide-sm">Avg PnL</th><th scope="col">ROI</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table></div>`;
-      }
+        function renderReturns() {
+          const max = 1.4;
+          const at = (v) => `${(v / max) * 100}%`;
+          const rows = [
+            ["Typical pack-rip site", "about a 10% hold", TYPICAL_RETURN, true],
+            ["Portrait packs", `${pct(STATS.portrait.win, 0)} of rips win`, STATS.portrait.ev, false],
+            ["Landscape packs", `${pct(STATS.landscape.win, 0)} of rips win`, STATS.landscape.ev, false],
+          ];
+          const ticks = [0, 0.5, 1, 1.4].map((v) => `<span class="num${v === 0 || v === 1 ? "" : " minor"}" style="left:${at(v)}">$${v.toFixed(2)}</span>`).join("");
+          $("returns").innerHTML =
+            rows
+              .map(([name, note, v, quiet]) => `<div class="label">${name}<small>${note}</small></div>
+                <div class="track"><span class="even" style="left:${at(1)}"></span><i class="${quiet ? "quiet" : ""}" style="width:${at(v)}"></i></div>
+                <div class="val">$${v.toFixed(2)}</div>`)
+              .join("") + `<div class="axis">${ticks}</div>`;
+        }
 
-      function simulate() {
-        const button = document.getElementById("simulate");
-        const bar = document.getElementById("progress");
-        const out = document.getElementById("sim");
+        function renderPrices(photos) {
+          const total = PRICE_TIERS.reduce((s, [, w]) => s + w, 0);
+          const maxW = Math.max(...PRICE_TIERS.map(([, w]) => w));
+          const counts = Object.fromEntries(PRICE_TIERS.map(([p]) => [p, { portrait: 0, landscape: 0 }]));
+          for (const photo of photos) counts[packPrice(photo)][photoShape(photo)] += 1;
+          const spent = { portrait: 0, landscape: 0 };
+          const have = photos.length > 0;
+          const body = PRICE_TIERS.map(([price, w]) => {
+            for (const k of ["portrait", "landscape"]) spent[k] += price * counts[price][k];
+            return `<tr><td class="num">${usd(price)}</td>
+              <td class="num"><span class="meter"><i style="width:${(w / maxW) * 100}%"></i></span>${pct(w / total, 0)}</td>
+              <td class="num">${have ? counts[price].portrait : "—"}</td><td class="num">${have ? counts[price].landscape : "—"}</td>
+              <td class="num hide-sm">${usd(price * STATS.portrait.ev, true)}</td><td class="num hide-sm">${usd(price * STATS.landscape.ev, true)}</td></tr>`;
+          }).join("");
+          const foot = have
+            ? `<tfoot><tr><td>To rip all</td><td></td><td class="num">${usd(spent.portrait)}</td><td class="num">${usd(spent.landscape)}</td>
+                <td class="num up hide-sm">${usd(spent.portrait * STATS.portrait.ev)} back</td><td class="num up hide-sm">${usd(spent.landscape * STATS.landscape.ev)} back</td></tr></tfoot>`
+            : "";
+          $("prices").innerHTML = `<thead><tr><th>Price</th><th>Share of packs</th><th>Portrait</th><th>Landscape</th>
+            <th class="hide-sm">Avg card, portrait</th><th class="hide-sm">Avg card, landscape</th></tr></thead><tbody>${body}</tbody>${foot}`;
+          if (have) {
+            const portrait = photos.filter((p) => photoShape(p) === "portrait").length;
+            $("prices-sub").textContent += ` The wall has ${count(portrait)} portrait and ${count(photos.length - portrait)} landscape packs right now.`;
+          }
+        }
+
+        function renderOdds() {
+          $("odds").innerHTML = SHAPES.map((shape) => {
+            const s = STATS[shape.key];
+            const body = PULL_ODDS[shape.key]
+              .map((b) => {
+                const share = (b.p * bandMean(b)) / s.ev;
+                return `<tr><td>${b.name}</td>
+                  <td class="num">${pct(b.p, b.p < 0.01 ? 2 : 1)}<small>1 in ${count(Math.round(1 / b.p))}</small></td>
+                  <td class="num">${b.lo}–${b.hi}x</td><td class="num hide-sm">${x(bandMean(b))}</td>
+                  <td class="num"><span class="meter"><i style="width:${share * 100}%"></i></span>${pct(share, 0)}</td></tr>`;
+              })
+              .join("");
+            return `<div><h3>${shape.title} packs</h3><p>${shape.blurb}</p>
+              <div class="scroll"><table><thead><tr><th>Rarity</th><th>Chance</th><th>Pays</th><th class="hide-sm">Average</th><th>Share of value</th></tr></thead><tbody>${body}</tbody></table></div>
+              <dl class="totals"><div><dt>Average return</dt><dd>${x(s.ev, 3)}</dd></div><div><dt>House hold</dt><dd class="up">${signed(s.hold)}</dd></div>
+              <div><dt>Rips that win</dt><dd>${pct(s.win)}</dd></div><div><dt>3x or more</dt><dd>${pct(s.bigHit, 2)}</dd></div></dl></div>`;
+          }).join("");
+        }
+
+        function renderExample() {
+          const price = 100;
+          const body = SHAPES.map((shape) => {
+            const ev = STATS[shape.key].ev;
+            return `<tr><td>${shape.title}</td><td class="num">${usd(price)}</td><td class="num">${usd(price * ev, true)}</td><td class="num up">+${usd(price * (ev - 1), true)}</td><td class="num up hide-sm">${signed(ev - 1)}</td></tr>`;
+          }).join("");
+          $("example").innerHTML = `<thead><tr><th>Shape</th><th>You pay</th><th>Average card</th><th>Average PnL</th><th class="hide-sm">ROI</th></tr></thead><tbody>${body}</tbody>`;
+        }
+
         const N = 1_000_000;
         const CHUNK = 50_000;
-        const runs = SHAPES.map((shape) => ({ shape, n: 0, sum: 0, wins: 0, best: 0 }));
-        button.disabled = true;
-        let index = 0;
-        function draw() {
-          out.innerHTML = runs
-            .map((run) => {
-              const stats = STATS[run.shape.key];
-              const avg = run.n ? run.sum / run.n : 0;
-              return `<div class="sim-card"><h3>${run.shape.title}</h3><dl>
-                <dt>Rips</dt><dd>${count(run.n)}</dd>
-                <dt>Average return</dt><dd class="goldtext">${run.n ? mult(avg, 3) : "—"}</dd>
-                <dt>Formula says</dt><dd>${mult(stats.ev, 3)}</dd>
-                <dt>Rips that won</dt><dd>${run.n ? pct(run.wins / run.n) : "—"}</dd>
-                <dt>Best pull</dt><dd>${run.n ? mult(run.best, 1) : "—"}</dd>
-              </dl></div>`;
-            })
-            .join("");
-        }
-        function step() {
-          const run = runs[index];
-          const odds = PULL_ODDS[run.shape.key];
-          for (let i = 0; i < CHUNK; i += 1) {
-            const { mult: m } = rollMultiple(odds);
-            run.sum += m;
-            if (m > 1) run.wins += 1;
-            if (m > run.best) run.best = m;
-          }
-          run.n += CHUNK;
-          if (run.n >= N) index += 1;
-          const done = runs.reduce((sum, r) => sum + r.n, 0);
-          bar.style.width = `${(done / (N * runs.length)) * 100}%`;
-          draw();
-          if (index < runs.length) requestAnimationFrame(step);
-          else {
-            button.disabled = false;
-            button.textContent = "Run it again";
-          }
-        }
-        draw();
-        requestAnimationFrame(step);
-      }
+        let runs = [];
+        const resetRuns = () => (runs = SHAPES.map((shape) => ({ shape, n: 0, sum: 0, wins: 0, best: 0 })));
 
-      document.getElementById("logo").textContent = PACK_NAME;
-      document.title = `${PACK_NAME} pricing, odds and expected value`;
-      renderOdds();
-      renderExample();
-      renderStats([]);
-      renderPrices([]);
-      document.getElementById("simulate").addEventListener("click", simulate);
-      fetch("/photos/wall.json")
-        .then((response) => response.json())
-        .then((photos) => {
-          const list = photos.filter((photo) => photo && photo.src && photo.w && photo.h);
-          renderStats(list);
-          document.getElementById("prices").innerHTML = "";
-          document.getElementById("prices-sub").textContent = document.getElementById("prices-sub").textContent.trim();
-          renderPrices(list);
-        })
-        .catch(() => {});
+        function drawSim() {
+          const body = runs.map((r) => {
+            const s = STATS[r.shape.key];
+            const has = r.n > 0;
+            return `<tr><td>${r.shape.title}</td><td class="num hide-sm">${count(r.n)}</td><td class="num">${has ? x(r.sum / r.n, 3) : "—"}</td><td class="num">${x(s.ev, 3)}</td><td class="num">${has ? pct(r.wins / r.n) : "—"}</td><td class="num hide-sm">${has ? x(r.best, 1) : "—"}</td></tr>`;
+          }).join("");
+          $("sim").innerHTML = `<thead><tr><th>Shape</th><th class="hide-sm">Rips</th><th>Simulated</th><th>Formula</th><th>Rips won</th><th class="hide-sm">Best pull</th></tr></thead><tbody>${body}</tbody>`;
+        }
+
+        function simulate() {
+          resetRuns();
+          let index = 0;
+          $("simulate").disabled = true;
+          const step = () => {
+            const run = runs[index];
+            const odds = PULL_ODDS[run.shape.key];
+            for (let i = 0; i < CHUNK; i += 1) {
+              const m = rollMultiple(odds).mult;
+              run.sum += m;
+              if (m > 1) run.wins += 1;
+              if (m > run.best) run.best = m;
+            }
+            run.n += CHUNK;
+            if (run.n >= N) index += 1;
+            $("progress").style.width = `${(runs.reduce((s, r) => s + r.n, 0) / (N * runs.length)) * 100}%`;
+            drawSim();
+            if (index < runs.length) requestAnimationFrame(step);
+            else {
+              $("simulate").disabled = false;
+              $("simulate").textContent = "Run it again";
+            }
+          };
+          requestAnimationFrame(step);
+        }
+
+        renderReturns();
+        renderOdds();
+        renderExample();
+        renderFigures([]);
+        renderPrices([]);
+        resetRuns();
+        drawSim();
+        $("simulate").addEventListener("click", simulate);
+        fetch("/photos/wall.json")
+          .then((r) => r.json())
+          .then((photos) => {
+            const list = photos.filter((p) => p && p.src && p.w && p.h);
+            renderFigures(list);
+            renderPrices(list);
+          })
+          .catch(() => {});
+      }
     </script>
   </body>
 </html>
