@@ -165,6 +165,76 @@ html.is-zoomed .viewer img {
   transform: translateX(-50%);
 }
 
+.corner-link {
+  bottom: max(22px, env(safe-area-inset-bottom));
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px 0 14px;
+  color: var(--ink);
+  font: 800 11px Montserrat, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.odds-link {
+  left: max(22px, env(safe-area-inset-left));
+}
+
+.repo-link {
+  right: max(22px, env(safe-area-inset-right));
+}
+
+.corner-link .short {
+  display: none;
+}
+
+.corner-link {
+  transition: opacity 0.2s ease;
+}
+
+.viewer:not([hidden]) ~ .corner-link {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.corner-link:hover {
+  background: var(--thumb);
+}
+
+.corner-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .corner-link {
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px 0 11px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .odds-link {
+    left: max(12px, env(safe-area-inset-left));
+  }
+
+  .repo-link {
+    right: max(12px, env(safe-area-inset-right));
+  }
+
+  .corner-link .long {
+    display: none;
+  }
+
+  .corner-link .short {
+    display: inline;
+  }
+}
+
 .pill button {
   display: grid;
   place-items: center;

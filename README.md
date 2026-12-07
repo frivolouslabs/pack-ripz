@@ -18,7 +18,11 @@ It's plain HTML, CSS and JavaScript, with no build step and no dependencies apar
 
 - **Pack rip**: click any photo and the pack auto-rips in about a second: it flies in, shakes, tears along the top, then the card pops out with a burst of sparks and a crinkle sound (and a buzz on phones). Click again, or press Enter or Space, to skip straight to the card. With `prefers-reduced-motion`, the photo just opens.
 - **Prices**: each photo's pack price comes from a hash of its file name, so it stays the same on every visit and for everyone.
-- **Pulls**: opening a pack rolls a rarity (Common, Uncommon, Rare, Ultra Rare, Secret Rare, Chase Hit) and a value. The odds are generous on purpose: the average pull is worth about 1.31x the pack, and about 58% of rips win. Hits of 3x or more get a gold glow.
+- **Pulls**: opening a pack rolls a rarity (Common, Uncommon, Rare, Ultra Rare, Secret Rare, Chase Hit) and a value. Portrait and landscape photos have their own odds, both generous on purpose. Real pack-rip sites usually keep about 10% for the house; here the average pull is worth about 1.31x the pack, to make it more engaging for the people visiting your site.
+  - Portrait packs are steadier: 1.307x on average, and 58% of rips win.
+  - Landscape packs are swingier: 1.310x on average, 50% of rips win, and Chase Hits go up to 120x.
+  - Hits of 3x or more get a gold glow.
+- **Pricing page**: `/pricing/` shows every pack price, both odds tables, the expected-value math step by step, and a button that simulates a million rips per shape in the browser. It reads the same `economy.js` as the game, so it always matches. The **Odds & EV** link (bottom left) opens it, and **Make your own** (bottom right) links to this repo. Both hide during a rip.
 - **Session counter**: packs ripped, total spent, PnL and ROI, top left. It is kept in `sessionStorage`, so it survives a reload but resets when the tab closes. Nothing is sent anywhere.
 - **Share**: builds a 1080x1920 image (Stories and iMessage size) with your best pull and your session stats, and opens the phone's share sheet. On desktop it downloads the PNG.
 - **The helix**: a pool of cards placed along a spiral and recycled as it turns, so hundreds of photos cost the same as a few dozen. Wheel, trackpad, drag and touch all spin it, with coasting. The pill at the bottom switches between portrait and landscape photos, and there are light and dark themes.
@@ -88,9 +92,10 @@ Expect two or three rounds of *"that feels too fast / too dense / too small on m
 | Page title and the top-right link | `site/index.html` |
 | Colours, card sizes, pills | `site/helix.css` |
 | Speed, coasting, pool size | constants at the top of `site/helix.js` |
-| Pack name, coin initials, set name | `PACK_NAME`, `PACK_COIN`, `SET_NAME` in `site/helix.js` |
-| Pack prices and how often each appears | `PRICE_TIERS` in `site/helix.js` |
-| Pull odds and value ranges (how generous it is) | `PULL_ODDS` in `site/helix.js` |
+| Pack name, coin initials, set name | `PACK_NAME`, `PACK_COIN`, `SET_NAME` in `site/packs/economy.js` |
+| Pack prices and how often each appears | `PRICE_TIERS` in `site/packs/economy.js` |
+| Pull odds and value ranges (how generous it is) | `PULL_ODDS` in `site/packs/economy.js` |
+| The "Make your own" link | `site/index.html` and `site/pricing/index.html` |
 | Pack artwork | `site/packs/pack-art.webp` (portrait, about 2:3) |
 
 Notes:
@@ -99,7 +104,8 @@ Notes:
 - When you replace photos, bump `PHOTO_REV` in `helix.js` so browsers fetch the new files. When you change `helix.css` or `helix.js`, bump the `?v=` on them in `index.html`.
 - `scripts/placeholders.py` regenerates the placeholder set.
 - The site name on pulls and on the share card is the domain the page is served from, so it says your domain once deployed.
-- `PULL_ODDS` is a list of rarity bands, each with a chance `p` and a value range `lo` to `hi` as multiples of the pack price. The `p` values should add up to 1. To make it harder, move chance from the higher bands to Common.
+- `PULL_ODDS` has a `portrait` and a `landscape` list of rarity bands, each with a chance `p` and a value range `lo` to `hi` as multiples of the pack price. The `p` values in each list should add up to 1. To make it harder, move chance from the higher bands to Common. The pricing page recomputes the EV, hold and win rate from these, so check it after a change. A 0.90x EV matches a typical 10% house hold.
+- When you change `economy.js`, bump its `?v=` in both `site/index.html` and `site/pricing/index.html`.
 
 ## Run it
 

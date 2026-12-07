@@ -257,57 +257,9 @@ function pickHover(laid) {
   return best;
 }
 
-/* Pack Ripz: rename the packs here. SITE is shown on pulls and the share card. */
-const PACK_NAME = "Pack Ripz";
-const PACK_COIN = "PR";
-const SET_NAME = "Shutter Sparks";
-const SITE = location.host || "localhost";
-
-/* Pack economy: every photo is a pack with a fixed price; opening one
-   rolls a card value like a pack-rip app, with odds tilted in the player's favor. */
-const PRICE_TIERS = [
-  [1, 22],
-  [5, 20],
-  [10, 18],
-  [25, 14],
-  [50, 10],
-  [100, 8],
-  [500, 5],
-  [1000, 3],
-];
-/* Tuned for fun: EV ~1.31x the pack price (a -30% hold), ~58% of rips win.
-   Simulated over 2M rips; bands are log-uniform between lo and hi. */
-const PULL_ODDS = [
-  { p: 0.42, lo: 0.35, hi: 0.95, name: "Common" },
-  { p: 0.43, lo: 1.05, hi: 1.5, name: "Uncommon" },
-  { p: 0.12, lo: 1.5, hi: 3, name: "Rare" },
-  { p: 0.025, lo: 3, hi: 8, name: "Ultra Rare" },
-  { p: 0.004, lo: 8, hi: 30, name: "Secret Rare" },
-  { p: 0.001, lo: 30, hi: 100, name: "Chase Hit" },
-];
+/* PACK_NAME, PACK_COIN, SET_NAME and SITE come from /packs/economy.js. */
+/* Prices, odds and the EV math live in /packs/economy.js (shared with /pricing/). */
 const SESSION_KEY = "packripz:session";
-
-function hashString(text) {
-  let h = 5381;
-  for (let i = 0; i < text.length; i += 1) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
-  return h;
-}
-
-function packPrice(photo) {
-  if (photo.price) return photo.price;
-  const total = PRICE_TIERS.reduce((sum, [, weight]) => sum + weight, 0);
-  let roll = hashString(photo.src) % total;
-  let price = PRICE_TIERS[0][0];
-  for (const [value, weight] of PRICE_TIERS) {
-    if (roll < weight) {
-      price = value;
-      break;
-    }
-    roll -= weight;
-  }
-  photo.price = price;
-  return price;
-}
 
 function money(value, signed) {
   const abs = Math.abs(value);
@@ -334,17 +286,7 @@ function readSession() {
 
 function rollPull(photo) {
   const cost = packPrice(photo);
-  let roll = Math.random();
-  let band = PULL_ODDS[0];
-  for (const odds of PULL_ODDS) {
-    if (roll < odds.p) {
-      band = odds;
-      break;
-    }
-    roll -= odds.p;
-  }
-  const t = Math.random();
-  const mult = band.lo * Math.pow(band.hi / band.lo, t);
+  const { band, mult } = rollMultiple(oddsFor(photo));
   const value = Math.max(0.01, Math.round(cost * mult * 100) / 100);
   const session = readSession();
   session.spent += cost;
