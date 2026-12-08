@@ -258,8 +258,14 @@ function pickHover(laid) {
 }
 
 /* PACK_NAME, PACK_COIN, SET_NAME and SITE come from /packs/economy.js. */
-/* Prices, odds and the EV math live in /packs/economy.js (shared with /pricing/). */
-const SESSION_KEY = "packripz:session";
+/* Prices, odds and the EV math live in /packs/economy.js (shared with /pricing/).
+   A run is RUN_SIZE rips. On Cloudflare Pages with the leaderboard set up (see the README), the server
+   rolls each one (/packs/api/, lib/runs.js) so the board can't be faked. Anywhere else, or if the
+   server can't be reached, rips roll here in the browser and the run isn't ranked. */
+const RUN_SIZE = 5;
+const RUN_KEY = "packripz:run";
+const NAME_KEY = "packripz:name";
+const API = "/packs/api/";
 
 function money(value, signed) {
   const abs = Math.abs(value);
@@ -274,33 +280,93 @@ function money(value, signed) {
   return `${value < 0 ? "-" : "+"}${text}`;
 }
 
-function readSession() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-    if (saved && Number.isFinite(saved.spent) && Number.isFinite(saved.value)) return saved;
-  } catch (error) {
-    /* storage can be blocked */
-  }
-  return { spent: 0, value: 0, packs: 0, best: null };
+function newRun() {
+  return { id: null, offline: false, started: 0, packs: 0, spent: 0, value: 0, best: null, posted: null };
 }
 
-function rollPull(photo) {
-  const cost = packPrice(photo);
-  const { band, mult } = rollMultiple(oddsFor(photo));
-  const value = Math.max(0.01, Math.round(cost * mult * 100) / 100);
-  const session = readSession();
-  session.spent += cost;
-  session.value += value;
-  session.packs = (session.packs || 0) + 1;
-  if (!session.best || value > session.best.value) {
-    session.best = { value, cost, rarity: band.name, src: photo.src, no: photo.no, of: photo.of };
-  }
+function readRun() {
   try {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    const saved = JSON.parse(sessionStorage.getItem(RUN_KEY) || "null");
+    if (saved && Number.isFinite(saved.spent) && Number.isFinite(saved.value)) {
+      /* a rip still in flight when the page closed may have counted on the server: rank it no longer */
+      if (saved.started !== saved.packs) saved.offline = true;
+      saved.started = saved.packs;
+      return saved;
+    }
   } catch (error) {
     /* storage can be blocked */
   }
-  return { cost, value, rarity: band.name, mult: value / cost, session, photo };
+  return newRun();
+}
+
+let run = readRun();
+let runQueue = Promise.resolve();
+
+function saveRun() {
+  try {
+    sessionStorage.setItem(RUN_KEY, JSON.stringify(run));
+  } catch (error) {
+    /* storage can be blocked */
+  }
+}
+
+async function api(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  };
+  const response = await fetch(API + path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(data.error || "api"), { status: response.status, data });
+  return data;
+}
+
+function localPull(photo) {
+  const cost = packPrice(photo);
+  const { band, mult } = rollMultiple(oddsFor(photo));
+  return { value: Math.max(0.01, Math.round(cost * mult * 100) / 100), rarity: band.name };
+}
+
+async function serverPull(owner, photo) {
+  await boardCheck;
+  if (!boardOn) owner.offline = true;
+  if (owner.offline) return localPull(photo);
+  if (!owner.id) owner.id = (await api("run", {})).id;
+  return api("rip", { id: owner.id, src: photo.src });
+}
+
+/* Starts a rip. The price is known now; value and rarity land when the roll comes back (result.ready). */
+function startPull(photo) {
+  const owner = run;
+  const result = { cost: packPrice(photo), photo, value: null, rarity: null, mult: 0, n: 0, session: owner };
+  owner.started += 1;
+  saveRun();
+  result.ready = runQueue = runQueue
+    .then(() =>
+      serverPull(owner, photo).catch(() => {
+        owner.offline = true;
+        return localPull(photo);
+      }),
+    )
+    .then((pull) => {
+      result.value = pull.value;
+      result.rarity = pull.rarity;
+      result.mult = pull.value / result.cost;
+      owner.packs += 1;
+      owner.spent += result.cost;
+      owner.value += pull.value;
+      result.n = owner.packs;
+      if (!owner.best || pull.value > owner.best.value) {
+        owner.best = { value: pull.value, cost: result.cost, rarity: pull.rarity, src: photo.src, no: photo.no, of: photo.of };
+      }
+      if (owner === run) {
+        saveRun();
+        updateHud();
+      }
+      return result;
+    });
+  return result;
 }
 
 function assignSources(force) {
@@ -393,7 +459,7 @@ function paint(dt) {
   assignSources(false);
 
   if (finePointer) {
-    const show = pointer.inside && !state.zoom;
+    const show = pointer.inside && !state.zoom && !board.open;
     cursorEl.hidden = !show;
     if (show) {
       const follow = reduced ? 1 : 1 - Math.exp(-dt * 16);
@@ -426,7 +492,7 @@ function frame(now) {
 }
 
 function onChrome(target) {
-  return Boolean(target && target.closest && target.closest("a, button, .pill, .viewer"));
+  return Boolean(target && target.closest && target.closest("a, button, .pill, .viewer, .board"));
 }
 
 function photoAt(index) {
@@ -519,6 +585,7 @@ function syncNav() {
 }
 
 function finishClose() {
+  if (game && run.started >= RUN_SIZE && pullResult) openResults();
   endPack();
   hidePull();
   dropZoomAnim();
@@ -1005,9 +1072,9 @@ pull.innerHTML = `
     <div><small>Pack</small><b class="pull-cost"></b></div>
     <div><small>PnL</small><b class="pull-pnl"></b></div>
     <div><small>ROI</small><b class="pull-roi"></b></div>
-    <div><small>Session</small><b class="pull-total"></b></div>
+    <div><small>Run</small><b class="pull-total"></b></div>
   </div>
-  <div class="pull-foot"><span>${SITE}</span><span class="pull-card"></span></div>`;
+  <div class="pull-foot"><span class="pull-step"></span><span class="pull-card"></span></div>`;
 viewer.append(pull);
 const pullEls = {
   rarity: pull.querySelector(".pull-rarity"),
@@ -1016,27 +1083,26 @@ const pullEls = {
   pnl: pull.querySelector(".pull-pnl"),
   roi: pull.querySelector(".pull-roi"),
   total: pull.querySelector(".pull-total"),
+  step: pull.querySelector(".pull-step"),
   card: pull.querySelector(".pull-card"),
 };
+const TROPHY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zm0 2H5v1.5A3.5 3.5 0 0 0 8.5 11M16 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 13v4m-4 3h8m-6.5 0 .5-3h4l.5 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const hud = document.createElement("div");
 hud.className = "hud";
 hud.hidden = true;
 hud.innerHTML = `
-  <div><small>Packs</small><b class="hud-packs"></b></div>
+  <div><small>Rips</small><b class="hud-packs"></b></div>
   <div><small>Spent</small><b class="hud-spent"></b></div>
   <div><small>PnL</small><b class="hud-pnl"></b></div>
   <div><small>ROI</small><b class="hud-roi"></b></div>
-  <button type="button" class="hud-share" aria-label="Share your PnL">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span>Share</span>
-  </button>`;
+  <button type="button" class="hud-board" aria-label="Leaderboard" hidden>${TROPHY}<span>Board</span></button>`;
 document.body.append(hud);
 const hudEls = {
   packs: hud.querySelector(".hud-packs"),
   spent: hud.querySelector(".hud-spent"),
   pnl: hud.querySelector(".hud-pnl"),
   roi: hud.querySelector(".hud-roi"),
-  share: hud.querySelector(".hud-share"),
+  board: hud.querySelector(".hud-board"),
 };
 
 function roiText(pnl, cost) {
@@ -1045,16 +1111,16 @@ function roiText(pnl, cost) {
   return `${roi >= 0 ? "+" : ""}${roi.toFixed(Math.abs(roi) < 1000 ? 1 : 0)}%`;
 }
 
-function updateHud(session) {
-  if (!session || !session.packs) {
+function updateHud() {
+  if (!game) {
     hud.hidden = true;
     return;
   }
-  const pnl = session.value - session.spent;
-  hudEls.packs.textContent = String(session.packs);
-  hudEls.spent.textContent = money(session.spent);
+  const pnl = run.value - run.spent;
+  hudEls.packs.textContent = `${run.packs}/${RUN_SIZE}`;
+  hudEls.spent.textContent = money(run.spent);
   hudEls.pnl.textContent = money(pnl, true);
-  hudEls.roi.textContent = roiText(pnl, session.spent);
+  hudEls.roi.textContent = roiText(pnl, run.spent);
   [hudEls.pnl, hudEls.roi].forEach((el) => {
     el.classList.toggle("up", pnl > 0);
     el.classList.toggle("down", pnl < 0);
@@ -1283,11 +1349,10 @@ async function shareImage(session) {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
 
-hudEls.share.addEventListener("click", async (event) => {
-  event.stopPropagation();
-  const session = readSession();
+async function shareRun(button) {
+  const session = run;
   if (!session.packs) return;
-  hudEls.share.disabled = true;
+  button.disabled = true;
   try {
     const blob = await shareImage(session);
     if (!blob) return;
@@ -1309,8 +1374,216 @@ hudEls.share.addEventListener("click", async (event) => {
   } catch (error) {
     /* share sheet dismissed */
   } finally {
-    hudEls.share.disabled = false;
+    button.disabled = false;
   }
+}
+
+/* The board: run results (post your name), the daily / weekly / all-time leaderboard, play again. */
+const PERIOD_NAMES = { day: "today", week: "this week", all: "all-time" };
+const board = document.createElement("dialog");
+board.className = "board";
+board.setAttribute("aria-labelledby", "board-title");
+board.innerHTML = `
+  <div class="board-card" tabindex="-1" autofocus>
+    <button type="button" class="board-x" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <section class="board-result">
+      <p class="board-kicker">${RUN_SIZE} packs ripped</p>
+      <div class="board-score">
+        <div><small>ROI</small><b class="br-roi"></b></div>
+        <div><small>PnL</small><b class="br-pnl"></b></div>
+        <div><small>Spent</small><b class="br-spent"></b></div>
+      </div>
+      <p class="board-best"></p>
+      <form class="board-form">
+        <input name="name" maxlength="16" placeholder="Your name" autocomplete="nickname" aria-label="Your name" required />
+        <button type="submit">Post score</button>
+      </form>
+      <p class="board-note" aria-live="polite"></p>
+    </section>
+    <h2 id="board-title">${TROPHY}Leaderboard <span>by ROI</span></h2>
+    <div class="board-tabs" role="group" aria-label="Period">
+      <button type="button" data-period="day">Daily</button>
+      <button type="button" data-period="week">Weekly</button>
+      <button type="button" data-period="all">All-time</button>
+    </div>
+    <ol class="board-list"></ol>
+    <div class="board-actions">
+      <button type="button" class="board-share">Share</button>
+      <button type="button" class="board-again">Play again</button>
+    </div>
+  </div>`;
+document.body.append(board);
+const boardEls = {
+  result: board.querySelector(".board-result"),
+  roi: board.querySelector(".br-roi"),
+  pnl: board.querySelector(".br-pnl"),
+  spent: board.querySelector(".br-spent"),
+  best: board.querySelector(".board-best"),
+  form: board.querySelector(".board-form"),
+  name: board.querySelector(".board-form input"),
+  post: board.querySelector(".board-form button"),
+  note: board.querySelector(".board-note"),
+  tabs: board.querySelectorAll(".board-tabs button"),
+  list: board.querySelector(".board-list"),
+  actions: board.querySelector(".board-actions"),
+  share: board.querySelector(".board-share"),
+  again: board.querySelector(".board-again"),
+};
+let boardPeriod = "day";
+let boardToken = 0;
+
+/* Is the leaderboard API here? On a plain static host it isn't: runs roll in the browser, and the
+   results screen shows the score, Share and Play again without a board. */
+let boardOn = false;
+const boardCheck = api("leaderboard?period=day")
+  .then(() => {
+    boardOn = true;
+  })
+  .catch(() => {})
+  .then(() => {
+    hudEls.board.hidden = !boardOn;
+    board.classList.toggle("no-board", !boardOn);
+  });
+
+function runDone() {
+  return run.packs >= RUN_SIZE;
+}
+
+function boardRow(row) {
+  const item = document.createElement("li");
+  item.classList.toggle("is-me", Boolean(row.me));
+  const rank = document.createElement("span");
+  rank.className = "bl-rank";
+  rank.textContent = String(row.rank);
+  const name = document.createElement("span");
+  name.className = "bl-name";
+  name.textContent = row.name;
+  const sub = document.createElement("small");
+  sub.textContent = `${money(row.pnl, true)} on ${money(row.spent)}${row.best ? ` · best ${row.best.rarity}` : ""}`;
+  name.append(sub);
+  const roi = document.createElement("b");
+  roi.className = `bl-roi ${row.roi > 0 ? "up" : row.roi < 0 ? "down" : ""}`;
+  roi.textContent = roiText(row.roi, 1);
+  item.append(rank, name, roi);
+  return item;
+}
+
+async function loadBoard(period) {
+  boardPeriod = period;
+  boardEls.tabs.forEach((tab) => tab.setAttribute("aria-pressed", String(tab.dataset.period === period)));
+  const token = (boardToken += 1);
+  boardEls.list.setAttribute("aria-busy", "true");
+  let data;
+  try {
+    const me = run.posted && run.id ? `&me=${encodeURIComponent(run.id)}` : "";
+    data = await api(`leaderboard?period=${period}${me}`);
+  } catch (error) {
+    data = null;
+  }
+  if (token !== boardToken) return;
+  boardEls.list.removeAttribute("aria-busy");
+  boardEls.list.replaceChildren();
+  if (!data) {
+    boardEls.list.innerHTML = `<li class="bl-empty">The leaderboard didn’t load.</li>`;
+    return;
+  }
+  if (!data.rows.length) {
+    boardEls.list.innerHTML = `<li class="bl-empty">No runs ${PERIOD_NAMES[period]} yet. Be the first.</li>`;
+    return;
+  }
+  data.rows.forEach((row) => boardEls.list.append(boardRow(row)));
+  if (data.me) {
+    const gap = document.createElement("li");
+    gap.className = "bl-gap";
+    gap.setAttribute("aria-hidden", "true");
+    gap.textContent = "···";
+    boardEls.list.append(gap, boardRow(data.me));
+  }
+}
+
+function rankNote(ranks) {
+  return `You’re #${ranks.day} today, #${ranks.week} this week and #${ranks.all} all-time.`;
+}
+
+function fillResult() {
+  const pnl = run.value - run.spent;
+  setSigned(boardEls.roi, pnl, roiText(pnl, run.spent));
+  setSigned(boardEls.pnl, pnl, money(pnl, true));
+  boardEls.spent.textContent = money(run.spent);
+  boardEls.best.textContent = run.best ? `Best pull: ${money(run.best.value)} ${run.best.rarity} from a ${money(run.best.cost)} pack` : "";
+  boardEls.form.hidden = Boolean(!boardOn || run.offline || run.posted);
+  boardEls.post.disabled = false;
+  if (run.posted) boardEls.note.textContent = rankNote(run.posted.ranks);
+  else if (run.offline && boardOn) boardEls.note.textContent = "This run couldn’t reach the leaderboard, so it isn’t ranked.";
+  else boardEls.note.textContent = "";
+  if (!boardEls.name.value) {
+    try {
+      boardEls.name.value = localStorage.getItem(NAME_KEY) || "";
+    } catch (error) {}
+  }
+}
+
+/* results: true after a finished run (score, name, play again); false just shows the board. */
+function openBoard(results) {
+  const showResults = Boolean(results) && runDone();
+  board.classList.toggle("has-result", showResults);
+  boardEls.result.hidden = !showResults;
+  boardEls.actions.hidden = !showResults;
+  if (showResults) fillResult();
+  if (!board.open) board.showModal();
+  /* type a name straight away on desktop; on phones don't pop the keyboard over the score */
+  if (showResults && !boardEls.form.hidden && finePointer) boardEls.name.focus();
+  if (boardOn) loadBoard(boardPeriod);
+}
+
+function openResults() {
+  runQueue.then(() => {
+    if (runDone()) openBoard(true);
+  });
+}
+
+boardEls.form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const name = boardEls.name.value.replace(/\s+/g, " ").trim();
+  if (!name || !run.id || run.posted) return;
+  boardEls.post.disabled = true;
+  boardEls.note.textContent = "Posting…";
+  try {
+    const data = await api("finish", { id: run.id, name });
+    run.posted = { name: data.name, ranks: data.ranks };
+    saveRun();
+    try {
+      localStorage.setItem(NAME_KEY, data.name);
+    } catch (error) {}
+    fillResult();
+    loadBoard(boardPeriod);
+  } catch (error) {
+    boardEls.post.disabled = false;
+    boardEls.note.textContent =
+      error.data && error.data.error === "bad-name"
+        ? "Pick another name: up to 16 letters, numbers and spaces."
+        : "That didn’t post. Try again.";
+  }
+});
+
+boardEls.tabs.forEach((tab) => tab.addEventListener("click", () => loadBoard(tab.dataset.period)));
+board.querySelector(".board-x").addEventListener("click", () => board.close());
+board.addEventListener("click", (event) => {
+  if (event.target === board) board.close();
+});
+boardEls.share.addEventListener("click", () => shareRun(boardEls.share));
+boardEls.again.addEventListener("click", () => {
+  run = newRun();
+  runQueue = Promise.resolve();
+  saveRun();
+  updateHud();
+  board.close();
+});
+hudEls.board.addEventListener("click", (event) => {
+  event.stopPropagation();
+  openBoard(runDone());
 });
 
 /* Until GAME_OPTION_FROM (set in index.html) the site is the pack game only, with no toggle. From then
@@ -1337,7 +1610,7 @@ function setGame(on) {
       localStorage.setItem(GAME_KEY, on ? "on" : "off");
     } catch (error) {}
   }
-  updateHud(on ? readSession() : null);
+  updateHud();
 }
 
 if (!GAME_ONLY) gameButton.addEventListener("click", () => setGame(!game));
@@ -1365,6 +1638,13 @@ function setSigned(el, value, text) {
 function showPull() {
   const result = pullResult;
   if (!result || !state.zoom) return;
+  if (result.value == null) {
+    /* the server's roll hasn't come back yet */
+    result.ready.then(() => {
+      if (pullResult === result && rip.phase === "idle") showPull();
+    });
+    return;
+  }
   const left = parseFloat(viewerImg.style.left);
   const top = parseFloat(viewerImg.style.top);
   const width = parseFloat(viewerImg.style.width);
@@ -1387,7 +1667,7 @@ function showPull() {
   setSigned(pullEls.roi, roi, `${roi >= 0 ? "+" : ""}${roi.toFixed(roi > -100 && Math.abs(roi) < 1000 ? 1 : 0)}%`);
   const total = result.session.value - result.session.spent;
   setSigned(pullEls.total, total, money(total, true));
-  updateHud(result.session);
+  pullEls.step.textContent = result.n >= RUN_SIZE ? `Rip ${result.n}/${RUN_SIZE} · tap for results` : `Rip ${result.n}/${RUN_SIZE}`;
   pull.hidden = false;
   cancelAnimationFrame(pullRaf);
   if (!reduced && result.mult >= 3) {
@@ -1425,6 +1705,10 @@ function showPull() {
 function openZoom(index) {
   const photo = photoAt(index);
   if (!photo) return;
+  if (game && run.started >= RUN_SIZE) {
+    openResults();
+    return;
+  }
   const from = cardBox(index);
   if (!from) return;
   dropZoomAnim();
@@ -1435,7 +1719,7 @@ function openZoom(index) {
   state.zoomIndex = index;
   coast = 0;
   hidePull();
-  pullResult = game ? rollPull(photo) : null;
+  pullResult = game ? startPull(photo) : null;
   const to = fittedBox(photo.w || state.cardW, photo.h || state.cardH);
   const fromT = flightTransform(from, to);
   const rest = REST;
